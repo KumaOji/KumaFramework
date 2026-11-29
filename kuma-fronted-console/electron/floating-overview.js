@@ -6,13 +6,15 @@ const percent=value=>Number.isFinite(value)?`${Math.max(0,Math.min(100,value)).t
 function render(h){
   if(!h?.ready||!h.cpu)throw Error('正在等待本机采样');
   const cpu=h.cpu.percent,total=h.memory?.total,used=total-h.memory?.available;
-  const memory=total>0?used/total*100:null;
-  $('cpu').textContent=percent(cpu);$('orb-value').textContent=Number.isFinite(cpu)?`CPU ${Math.round(cpu)}%`:'采样中';
-  $('orb').style.setProperty('--load',percent(cpu)==='—'?'0%':percent(cpu));
+  const memory=total>0&&Number.isFinite(used)?Math.max(0,Math.min(100,used/total*100)):null;
+  const memoryLoad=Number.isFinite(memory)?percent(memory):'0%';
+  $('orb-value').textContent=memory===null?'采样中':`内存 ${Math.round(memory)}%`;
+  $('orb').style.setProperty('--load',memoryLoad);
+  $('cpu').textContent=percent(cpu);
   $('cpu-track').style.width=Number.isFinite(cpu)?percent(cpu):'0%';
   $('cores').textContent=`${h.cpu.logicalCores??'—'} 个逻辑处理器`;
   $('memory').textContent=percent(memory);$('memory-detail').textContent=`${bytes(used)} / ${bytes(total)}`;
-  $('memory-track').style.width=Number.isFinite(memory)?percent(memory):'0%';
+  $('memory-track').style.width=memoryLoad;
   const diskTotal=h.disks.reduce((n,d)=>n+d.total,0),diskUsed=h.disks.reduce((n,d)=>n+d.total-d.free,0);
   $('disk').textContent=bytes(diskUsed);$('disk-detail').textContent=`总计 ${bytes(diskTotal)}`;
   $('processes').textContent=h.processCount??'—';

@@ -30,7 +30,8 @@ app.whenReady().then(async()=>{
   main.show();main.minimize();
   await until(()=>control.getWindow()?.isVisible(),'Minimize did not show the orb');
   const floating=control.getWindow(),evaluate=source=>floating.webContents.executeJavaScript(source);
-  await until(()=>evaluate('document.getElementById("orb-value").textContent==="CPU 24%"'),'CPU did not update');
+  await until(()=>evaluate('document.getElementById("orb-value").textContent==="内存 63%"'),'Orb did not show memory usage');
+  assert.equal(await evaluate('document.getElementById("orb").style.getPropertyValue("--load")'),'62.5%');
   assert.equal(floating.isAlwaysOnTop(),true);
   assert.equal(floating.getBounds().width,84);
   assert.equal(await evaluate('typeof window.require'),'undefined');
