@@ -18,4 +18,6 @@ public class ArticleQuery implements Serializable {
     private Integer isTop;
     private Integer isRecommend;
     private String tag;
+    /** Defaults to true. Set to false when the caller only needs the records. */
+    private Boolean includeTotal;
 }

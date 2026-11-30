@@ -101,3 +101,8 @@ After these changes, rebuild and restart the service from Kuma Console. Logs are
 
 支持范围、配置发布方式与验证命令见 [三服务配置热更新](../CONFIG_REFRESH.md)。
 部署本次代码后重启一次，后续在 Nacos 发布受支持的配置即可生效。
+
+## 文章列表分页
+
+`GET /api/article/list` 默认返回分页总数。只读取文章记录的调用方可传入
+`includeTotal=false` 跳过总数查询，此时 `total` 和 `pages` 均为 0。

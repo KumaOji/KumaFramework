@@ -13,6 +13,11 @@ dependencyManagement {
     }
 }
 
+// Web and MyBatis both bring in the Kafka starter. Blog uses no Kafka Streams topology.
+configurations.configureEach {
+    exclude group: 'org.apache.kafka', module: 'kafka-streams'
+}
+
 dependencies {
     implementation project(':kuma-boot-framework:kuma-boot-starter-audit-log')
     api project(':kuma-boot-framework:kuma-boot-starter-common')

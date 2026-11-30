@@ -1,5 +1,8 @@
 package com.kuma.cloud.blog.service.impl;
 
+import com.alicp.jetcache.CacheManager;
+import com.alicp.jetcache.anno.CacheType;
+import com.alicp.jetcache.template.QuickConfig;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.kuma.cloud.blog.domain.entity.Category;
 import com.kuma.cloud.blog.domain.vo.CategoryVO;
@@ -7,26 +10,34 @@ import com.kuma.cloud.blog.mapper.CategoryMapper;
 import com.kuma.cloud.blog.service.CategoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
-import com.alicp.jetcache.anno.CacheType;
-import com.alicp.jetcache.anno.Cached;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class CategoryServiceImpl implements CategoryService {
 
-    private final CategoryMapper categoryMapper;
+    private static final QuickConfig CATEGORY_LIST_CACHE = QuickConfig.newBuilder("category:list")
+            .cacheType(CacheType.LOCAL).expire(Duration.ofHours(1)).penetrationProtect(true).build();
 
-    @Cached(name = "category:list", cacheType = CacheType.LOCAL, expire = 3600)
+    private final CategoryMapper categoryMapper;
+    private final CacheManager cacheManager;
+
     @Override
     public List<CategoryVO> getCategoryList() {
+        return cacheManager.<String, List<CategoryVO>>getOrCreateCache(CATEGORY_LIST_CACHE)
+                .computeIfAbsent("all", key -> loadCategoryList());
+    }
+
+    private List<CategoryVO> loadCategoryList() {
         List<Category> categories = categoryMapper.selectList(
                 new LambdaQueryWrapper<Category>().orderByAsc(Category::getSortOrder));
         // O(N) lookup map: id → Category
@@ -37,7 +48,7 @@ public class CategoryServiceImpl implements CategoryService {
             BeanUtils.copyProperties(cat, vo);
             vo.setFullPath(buildFullPath(cat, idMap));
             return vo;
-        }).collect(Collectors.toList());
+        }).toList();
     }
 
     @Override
@@ -51,28 +62,29 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     public List<Long> getSelfAndDescendantIds(Long categoryId) {
-        List<Category> allCategories = categoryMapper.selectList(new LambdaQueryWrapper<>());
-        return getSelfAndDescendantIds(categoryId, allCategories);
+        return getSelfAndDescendantIds(categoryId, getCategoryList(),
+                CategoryVO::getId, CategoryVO::getParentId);
     }
 
     @Override
     public List<Long> getSelfAndDescendantIds(Long categoryId, List<Category> allCategories) {
-        // Build parent→children map once: O(N), then DFS is O(N) total
-        Map<Long, List<Long>> childrenMap = buildChildrenMap(allCategories);
+        return getSelfAndDescendantIds(categoryId, allCategories,
+                Category::getId, Category::getParentId);
+    }
+
+    private <T> List<Long> getSelfAndDescendantIds(Long categoryId, List<T> categories,
+            Function<T, Long> id, Function<T, Long> parentId) {
+        Map<Long, List<Long>> childrenMap = new HashMap<>(categories.size() * 2);
+        for (T category : categories) {
+            Long parent = parentId.apply(category);
+            if (parent != null) {
+                childrenMap.computeIfAbsent(parent, key -> new ArrayList<>()).add(id.apply(category));
+            }
+        }
         List<Long> result = new ArrayList<>();
         result.add(categoryId);
         collectDescendantIds(categoryId, childrenMap, result);
         return result;
-    }
-
-    private static Map<Long, List<Long>> buildChildrenMap(List<Category> all) {
-        Map<Long, List<Long>> map = new HashMap<>(all.size() * 2);
-        for (Category cat : all) {
-            if (cat.getParentId() != null) {
-                map.computeIfAbsent(cat.getParentId(), k -> new ArrayList<>()).add(cat.getId());
-            }
-        }
-        return map;
     }
 
     private void collectDescendantIds(Long parentId, Map<Long, List<Long>> childrenMap, List<Long> result) {
