@@ -49,7 +49,7 @@ spec:
             - pg_isready
             - --host=127.0.0.1
             - --username=postgres
-            - --dbname=base
+            - --dbname=kuma_reference
           failureThreshold: 3
           periodSeconds: 10
           successThreshold: 1
@@ -65,7 +65,7 @@ spec:
             - pg_isready
             - --host=127.0.0.1
             - --username=postgres
-            - --dbname=base
+            - --dbname=kuma_reference
           failureThreshold: 3
           periodSeconds: 5
           successThreshold: 1
@@ -88,7 +88,7 @@ spec:
             - pg_isready
             - --host=127.0.0.1
             - --username=postgres
-            - --dbname=base
+            - --dbname=kuma_reference
           failureThreshold: 60
           periodSeconds: 5
           successThreshold: 1

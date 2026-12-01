@@ -35,8 +35,12 @@ GitHub Actions 在 `master` 分支按路径触发，也支持 `workflow_dispatch
 应用依赖 `base/kuma-secret`、`blog/blog-secret`，观测镜像使用 `base/observability-registry`。
 Secret 示例只用于说明格式，真实值在仓库外创建和维护。
 
+服务器 Nacos 使用 MySQL 的 `nacos` 库。首次部署时使用与 Nacos 镜像同版本的
+`mysql-schema.sql` 初始化数据库，并在 `base/nacos-mysql-auth` 中配置应用账号。
+该账号需要对 `nacos` 库的查询和数据写入权限，并通过 TLS 连接 MySQL。
+
 `scripts/prepare-monitoring-server.sh` 在部署前备份资源、Secret、生产 Nacos 配置
-以及 Blog/UAA 数据库到 `/data/kuma-releases/<UTC时间>/`。
+以及 Blog、UAA 和 Nacos 的 MySQL 数据库到 `/data/kuma-releases/<UTC时间>/`。
 Grafana 随机密码保存在 `base/grafana-admin` 和
 `/data/kuma-observability/grafana-admin-password`。备份包含敏感数据，应保存在私有存储。
 

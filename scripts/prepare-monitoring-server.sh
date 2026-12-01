@@ -35,7 +35,12 @@ for name in ('kuma-shared','kuma-cloud-blog','kuma-cloud-uaa','kuma-cloud-gatewa
 print('Production Nacos configurations backed up privately.')
 PY
 kubectl -n base exec mysql-0 -- sh -c \
-  'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot --single-transaction --no-tablespaces --databases base kuma_uaa' \
+  'set -eu
+   export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"
+   set -- base kuma_uaa
+   schemas=$(mysql -uroot --batch --skip-column-names -e "SHOW DATABASES")
+   if printf "%s\n" "$schemas" | grep -qx nacos; then set -- "$@" nacos; fi
+   exec mysqldump -uroot --single-transaction --no-tablespaces --databases "$@"' \
   > "${release_dir}/applications-before.sql"
 kubectl -n base exec mysql-0 -- sh -c \
   'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "CREATE DATABASE IF NOT EXISTS kuma_lab CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"'
