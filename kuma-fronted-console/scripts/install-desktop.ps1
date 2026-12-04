@@ -19,7 +19,7 @@ $shortcut = $wshShell.CreateShortcut($shortcutPath)
 $shortcut.TargetPath = $electronPath
 $shortcut.Arguments = '"' + $frontendRoot + '"'
 $shortcut.WorkingDirectory = $frontendRoot
-$shortcut.Description = 'Kuma Console'
+$shortcut.Description = 'Kuma Console - Local monitoring and service controls'
 $shortcut.IconLocation = (Join-Path $frontendRoot 'renderer\assets\kuma-console.ico') + ',0'
 $shortcut.Save()
 

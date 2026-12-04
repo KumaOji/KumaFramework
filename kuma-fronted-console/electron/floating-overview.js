@@ -2,14 +2,27 @@ const bridge=window.kumaOverview;
 const $=id=>document.getElementById(id);
 let visible=false,expanded=false,busy=false,timer,revision=0,drag,moved=false;
 let memorySupported=false,trimming=false,loadingServices=false,stoppingServices=false;
+let orbReading='Kuma',feedbackTimer;
 const bytes=value=>{if(!Number.isFinite(value))return '—';const units=['B','KiB','MiB','GiB','TiB'];let i=0;while(value>=1024&&i<units.length-1){value/=1024;i++;}return `${value.toFixed(i?1:0)} ${units[i]}`;};
 const percent=value=>Number.isFinite(value)?`${Math.max(0,Math.min(100,value)).toFixed(1)}%`:'—';
+function updateOrbReading(text){
+  orbReading=text;
+  if(!$('orb').dataset.maintenance)$('orb-value').textContent=text;
+}
+function showOrbFeedback(state,text){
+  clearTimeout(feedbackTimer);
+  $('orb').dataset.maintenance=state;
+  $('orb-value').textContent=text;
+  if(state!=='working')feedbackTimer=setTimeout(()=>{
+    delete $('orb').dataset.maintenance;
+    $('orb-value').textContent=orbReading;
+  },3000);
+}
 function render(h){
   if(!h?.ready||!h.cpu)throw Error('正在等待本机采样');
   const cpu=h.cpu.percent,total=h.memory?.total,used=total-h.memory?.available;
   const memory=total>0&&Number.isFinite(used)?Math.max(0,Math.min(100,used/total*100)):null;
   const memoryLoad=Number.isFinite(memory)?percent(memory):'0%';
-  $('orb-value').textContent=memory===null?'采样中':`内存 ${Math.round(memory)}%`;
   $('orb').style.setProperty('--load',memoryLoad);
   $('cpu').textContent=percent(cpu);
   $('cpu-track').style.width=Number.isFinite(cpu)?percent(cpu):'0%';
@@ -28,13 +41,13 @@ function render(h){
   const sampled=new Date(h.sampledAt),stale=!Number.isFinite(sampled.getTime())||Date.now()-sampled.getTime()>15000||!!h.error;
   document.body.dataset.stale=String(stale);
   $('status').textContent=stale?'采样暂未更新 · 保留最近数据':`更新于 ${sampled.toLocaleTimeString('zh-CN',{hour12:false})} · 每 2 秒刷新`;
-  if(stale)$('orb-value').textContent='数据过期';
+  updateOrbReading(stale?'数据过期':memory===null?'采样中':`内存 ${Math.round(memory)}%`);
 }
 async function refresh(){
   if(!visible||busy)return;
   busy=true;const current=revision;
   try{const data=await bridge.host();if(visible&&current===revision)render(data);}
-  catch{if(visible&&current===revision){document.body.dataset.stale='true';$('status').textContent='连接暂时不可用 · 正在自动重试';$('orb-value').textContent='未连接';}}
+  catch{if(visible&&current===revision){document.body.dataset.stale='true';$('status').textContent='连接暂时不可用 · 正在自动重试';updateOrbReading('未连接');}}
   finally{busy=false;if(visible&&current!==revision)refresh();}
 }
 bridge.onState(state=>{
@@ -95,22 +108,33 @@ function showServices(show){
   if(show&&!stoppingServices)void loadServices();
 }
 
-$('trim-memory').onclick=async()=>{
-  if(trimming||!memorySupported)return;
+async function organizeMemory(){
+  if(trimming||!visible)return;
+  if(!memorySupported){showOrbFeedback('failed','暂不支持');return;}
   trimming=true;
   $('trim-memory').disabled=true;
-  $('memory-feedback').textContent='正在整理 Console 工作集…';
+  showOrbFeedback('working','整理中…');
+  $('memory-feedback').textContent='正在整理 Windows 系统内存…';
   try{
-    const {trimmed,total}=await bridge.trimMemory();
-    $('memory-feedback').textContent=`已整理 ${trimmed}/${total} 个 Console 进程的工作集。`;
+    const {trimmed,total,fileCache,availableBefore,availableAfter}=await bridge.trimMemory();
+    const cacheStatus={
+      flushed:'系统文件缓存已整理',
+      restricted:'系统文件缓存需管理员权限',
+      failed:'系统文件缓存整理失败'
+    }[fileCache];
+    $('memory-feedback').textContent=`已整理 ${trimmed}/${total} 个 Windows 进程的工作集。 ${cacheStatus}。可用内存 ${bytes(availableBefore)} → ${bytes(availableAfter)}。`;
+    if(trimmed||fileCache==='flushed')showOrbFeedback('done','已整理');
+    else showOrbFeedback('failed','未整理');
     refresh();
   }catch{
-    $('memory-feedback').textContent='暂时无法整理 Console 内存，请重试。';
+    $('memory-feedback').textContent='暂时无法整理 Windows 系统内存，请重试。';
+    showOrbFeedback('failed','整理失败');
   }finally{
     trimming=false;
     $('trim-memory').disabled=!memorySupported;
   }
-};
+}
+$('trim-memory').onclick=organizeMemory;
 $('show-services').onclick=()=>showServices($('services-pane').hidden);
 $('refresh-services').onclick=()=>void loadServices();
 $('services-list').onchange=updateServiceControls;
@@ -147,7 +171,14 @@ function endDrag(){if(!drag)return;drag=null;safely(bridge.drag('end'));}
 $('orb').addEventListener('pointerup',endDrag);
 $('orb').addEventListener('pointercancel',()=>{moved=true;endDrag();});
 $('orb').addEventListener('lostpointercapture',endDrag);
-$('orb').onclick=event=>{if(event.detail===0||!moved)safely(bridge.expand(!expanded));moved=false;};
+$('orb').onclick=event=>{
+  if(event.button===0&&event.detail<=1&&(event.detail===0||!moved))void organizeMemory();
+  moved=false;
+};
+$('orb').addEventListener('contextmenu',event=>{
+  event.preventDefault();
+  safely(bridge.expand(!expanded));
+});
 $('collapse').onclick=()=>{safely(bridge.expand(false));$('orb').focus();};
 $('restore').onclick=()=>safely(bridge.restore());
 document.addEventListener('keydown',event=>{if(event.key==='Escape'){safely(bridge.expand(false));$('orb').focus();}});

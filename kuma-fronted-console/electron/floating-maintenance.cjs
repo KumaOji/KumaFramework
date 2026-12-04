@@ -2,6 +2,7 @@ const {execFile}=require('node:child_process');
 const {promisify}=require('node:util');
 const {setTimeout:delay}=require('node:timers/promises');
 const path=require('node:path');
+const os=require('node:os');
 
 const runFile=promisify(execFile);
 const services={
@@ -64,66 +65,104 @@ function createServiceMaintenance(origin) {
   return {list,stop};
 }
 
-// Use the process creation time on the opened handle so a recycled PID is never trimmed.
 const trimScript=String.raw`
 $ErrorActionPreference = 'Stop'
 Add-Type -Language CSharp -TypeDefinition @'
 using System;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 public static class KumaWorkingSet {
+    [StructLayout(LayoutKind.Sequential)]
+    private struct TokenPrivilege {
+        public uint Count;
+        public uint LuidLow;
+        public int LuidHigh;
+        public uint Attributes;
+    }
+
     [DllImport("kernel32.dll")]
     private static extern IntPtr OpenProcess(uint access, bool inherit, int processId);
     [DllImport("kernel32.dll")]
     private static extern bool CloseHandle(IntPtr handle);
     [DllImport("kernel32.dll")]
-    private static extern bool GetProcessTimes(IntPtr handle, out long creation, out long exit,
-                                               out long kernel, out long user);
+    private static extern IntPtr GetCurrentProcess();
     [DllImport("psapi.dll")]
     private static extern bool EmptyWorkingSet(IntPtr handle);
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool LookupPrivilegeValue(string system, string name, out long luid);
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool AdjustTokenPrivileges(IntPtr token, bool disableAll,
+        ref TokenPrivilege privileges, uint bufferLength, IntPtr previousState, IntPtr returnLength);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetSystemFileCacheSize(UIntPtr minimum, UIntPtr maximum, uint flags);
 
-    public static bool Trim(int pid, long expectedCreation) {
+    public static bool TrimProcess(int pid) {
         const uint QueryLimitedInformation = 0x1000;
         const uint SetQuota = 0x0100;
         IntPtr handle = OpenProcess(QueryLimitedInformation | SetQuota, false, pid);
         if (handle == IntPtr.Zero) return false;
+        try { return EmptyWorkingSet(handle); }
+        finally { CloseHandle(handle); }
+    }
+
+    public static int FlushFileCache() {
+        const uint AdjustPrivilegesAndQuery = 0x0028;
+        IntPtr token;
+        if (!OpenProcessToken(GetCurrentProcess(), AdjustPrivilegesAndQuery, out token))
+            return Marshal.GetLastWin32Error();
         try {
-            long creation, exit, kernel, user;
-            if (!GetProcessTimes(handle, out creation, out exit, out kernel, out user)) return false;
-            long creationMs = new DateTimeOffset(DateTime.FromFileTimeUtc(creation)).ToUnixTimeMilliseconds();
-            return Math.Abs(creationMs - expectedCreation) <= 2 && EmptyWorkingSet(handle);
+            long luid;
+            if (!LookupPrivilegeValue(null, "SeIncreaseQuotaPrivilege", out luid))
+                return Marshal.GetLastWin32Error();
+            var privilege = new TokenPrivilege {
+                Count = 1, LuidLow = unchecked((uint)luid), LuidHigh = (int)(luid >> 32), Attributes = 2
+            };
+            // This token belongs to the short-lived PowerShell helper.
+            AdjustTokenPrivileges(token, false, ref privilege, 0, IntPtr.Zero, IntPtr.Zero);
+            int error = Marshal.GetLastWin32Error();
+            if (error != 0) return error;
+            var flush = UIntPtr.Size == 8 ? new UIntPtr(ulong.MaxValue) : new UIntPtr(uint.MaxValue);
+            return SetSystemFileCacheSize(flush, flush, 0) ? 0 : Marshal.GetLastWin32Error();
         } finally {
-            CloseHandle(handle);
+            CloseHandle(token);
         }
     }
 }
 '@
-$targets = ConvertFrom-Json $env:KUMA_WORKING_SET_TARGETS
+$total = 0
 $trimmed = 0
-foreach ($target in $targets) {
-    if ([KumaWorkingSet]::Trim([int]$target.pid, [long]$target.creationTime)) { $trimmed++ }
+foreach ($target in [System.Diagnostics.Process]::GetProcesses()) {
+    try {
+        $targetId = $target.Id
+        if ($targetId -le 0 -or $targetId -eq $PID) { continue }
+        $total++
+        if ([KumaWorkingSet]::TrimProcess($targetId)) { $trimmed++ }
+    } finally { $target.Dispose() }
 }
-$trimmed
+$cacheError = [KumaWorkingSet]::FlushFileCache()
+@{ trimmed = $trimmed; total = $total; cacheError = $cacheError } | ConvertTo-Json -Compress
 `;
 
-async function trimConsoleMemory(metrics) {
+async function trimWindowsMemory() {
   if(process.platform!=='win32')throw Error('内存整理目前支持 Windows 桌面版');
-  const targets=metrics
-    .filter(({pid,creationTime})=>Number.isInteger(pid)&&pid>0&&Number.isFinite(creationTime)&&creationTime>0)
-    .map(({pid,creationTime})=>({pid,creationTime:Math.trunc(creationTime)}));
-  if(!targets.length)throw Error('没有可整理的 Console 进程');
   const powershell=path.join(process.env.SystemRoot||'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe');
   const encoded=Buffer.from(trimScript,'utf16le').toString('base64');
-  let stdout;
+  const availableBefore=os.freemem();
+  let result;
   try{
-    ({stdout}=await runFile(powershell,['-NoLogo','-NoProfile','-NonInteractive','-EncodedCommand',encoded],{
-      windowsHide:true,timeout:12000,maxBuffer:16384,
-      env:{...process.env,KUMA_WORKING_SET_TARGETS:JSON.stringify(targets)}
-    }));
+    const {stdout}=await runFile(powershell,['-NoLogo','-NoProfile','-NonInteractive','-EncodedCommand',encoded],{
+      windowsHide:true,timeout:20000,maxBuffer:16384
+    });
+    result=JSON.parse(stdout);
   }catch{throw Error('Windows 内存整理失败');}
-  const trimmed=Number.parseInt(stdout.trim(),10);
-  if(!Number.isInteger(trimmed)||trimmed<1)throw Error('没有可整理的 Console 工作集');
-  return {trimmed,total:targets.length};
+  const {trimmed,total,cacheError}=result;
+  if(![trimmed,total,cacheError].every(value=>Number.isInteger(value)&&value>=0)||trimmed>total)
+    throw Error('无法读取 Windows 内存整理结果');
+  const fileCache=cacheError===0?'flushed':[5,1300,1314].includes(cacheError)?'restricted':'failed';
+  return {trimmed,total,fileCache,availableBefore,availableAfter:os.freemem()};
 }
 
-module.exports={createServiceMaintenance,trimConsoleMemory};
+module.exports={createServiceMaintenance,trimWindowsMemory};

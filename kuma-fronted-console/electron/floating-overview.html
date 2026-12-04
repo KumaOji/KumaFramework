@@ -9,14 +9,14 @@
   <script src="floating-overview.js" defer></script>
 </head>
 <body>
-  <button id="orb" aria-label="展开本机概览和快捷操作，可拖动调整位置" aria-expanded="false" aria-controls="overview" title="单击打开概览和快捷操作 · 拖动调整位置">
+  <button id="orb" aria-label="整理 Windows 系统内存，右键打开本机概览" aria-expanded="false" aria-controls="overview" title="左键整理系统内存 · 右键打开本机概览 · 拖动调整位置">
     <span class="orb-portrait"></span><span id="orb-value">Kuma</span>
   </button>
   <section id="overview" hidden aria-label="本机概览">
     <div class="heading"><h1>本机概览</h1><button id="collapse" class="icon-button" aria-label="收起本机概览" title="收起">×</button></div>
     <p id="hostname">正在连接本机…</p>
     <div class="quick-actions">
-      <button id="trim-memory" class="quick-button" title="整理 Console 进程的 Windows 内存工作集" disabled>整理内存</button>
+      <button id="trim-memory" class="quick-button" title="整理 Windows 可访问进程的工作集与系统文件缓存" disabled>整理系统内存</button>
       <button id="show-services" class="quick-button" aria-expanded="false" aria-controls="services-pane">关闭服务</button>
     </div>
     <p id="memory-feedback" class="action-feedback" role="status"></p>

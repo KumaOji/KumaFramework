@@ -1,9 +1,9 @@
-const {app,BrowserWindow,ipcMain,screen,Menu}=require('electron');
+const {app,BrowserWindow,ipcMain,screen}=require('electron');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
-const {createServiceMaintenance,trimConsoleMemory}=require('./floating-maintenance.cjs');
+const {createServiceMaintenance,trimWindowsMemory}=require('./floating-maintenance.cjs');
 
-function createFloatingOverview({mainWindow,origin,isQuitting=()=>false,trimMemory=()=>trimConsoleMemory(app.getAppMetrics())}) {
+function createFloatingOverview({mainWindow,origin,isQuitting=()=>false,trimMemory=trimWindowsMemory}) {
   const page=pathToFileURL(path.join(__dirname,'floating-overview.html')).href;
   const channels=['overview-float:expand','overview-float:restore','overview-float:host','overview-float:drag','overview-float:quit',
     'overview-float:trim-memory','overview-float:services','overview-float:stop-services'];
@@ -15,9 +15,13 @@ function createFloatingOverview({mainWindow,origin,isQuitting=()=>false,trimMemo
     if(!floating||event.sender!==floating.webContents||event.senderFrame!==floating.webContents.mainFrame||event.senderFrame.url!==page)
       throw Error('不允许此页面操作悬浮概览');
   }
-  function authorizeMaintenance(event) {
+  function authorizeVisible(event) {
     authorize(event);
-    if(disposed||isQuitting()||!floating.isVisible()||!expanded)throw Error('请先展开悬浮球');
+    if(disposed||isQuitting()||!floating.isVisible())throw Error('悬浮球当前不可用');
+  }
+  function authorizeMaintenance(event) {
+    authorizeVisible(event);
+    if(!expanded)throw Error('请先展开悬浮球');
   }
   function clamp(bounds,point={x:bounds.x+42,y:bounds.y+42}) {
     const area=screen.getDisplayNearestPoint(point).workArea;
@@ -55,14 +59,6 @@ function createFloatingOverview({mainWindow,origin,isQuitting=()=>false,trimMemo
       floating.webContents.setWindowOpenHandler(()=>({action:'deny'}));
       floating.webContents.on('will-navigate',event=>event.preventDefault());
       floating.on('close',event=>{if(!disposed&&!isQuitting()){event.preventDefault();restore();}});
-      floating.webContents.on('context-menu',()=>{
-        if(disposed||isQuitting())return;
-        Menu.buildFromTemplate([
-          {label:'打开 Kuma Console',click:restore},
-          {type:'separator'},
-          {label:'彻底退出 Kuma Console',click:()=>app.quit()}
-        ]).popup({window:floating});
-      });
       loading=floating.loadURL(page);
       // Handle load failures without creating unhandled minimize-event rejections.
       loading.catch(error=>console.error('悬浮概览加载失败:',error.message));
@@ -110,7 +106,7 @@ function createFloatingOverview({mainWindow,origin,isQuitting=()=>false,trimMemo
   });
   ipcMain.handle(channels[4],event=>{authorize(event);app.quit();});
   ipcMain.handle(channels[5],async event=>{
-    authorizeMaintenance(event);
+    authorizeVisible(event);
     if(!memorySupported)throw Error('内存整理目前支持 Windows 桌面版');
     if(trimming)throw Error('正在整理内存');
     trimming=true;

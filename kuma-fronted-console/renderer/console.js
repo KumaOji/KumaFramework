@@ -50,10 +50,17 @@ for(const [id,attribute,paths] of [['overview-tabs','overview-view',{system:'ove
     event.preventDefault();const target=buttons[event.key==='Home'?0:event.key==='End'?buttons.length-1:(index+(event.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length];target.focus({preventScroll:true});target.click();
   };
 }
-function metric(label,value,unit,note,percent,icon='◈') {
-  const paths={'⌁':'<path d="M3 13h5l3-8 4 14 3-7h3"/>','▦':'<rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 10v4M12 10v4M16 10v4M8 3v3M16 3v3M8 18v3M16 18v3"/>','▱':'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 13h18M16 16h2"/>','▤':'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h4"/>'};
-  icon=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[icon]||paths['▤']}</svg>`;
-  return `<article class="metric"><div class="metric-top"><span>${esc(label)}</span><span class="metric-icon">${icon}</span></div><div class="metric-value">${esc(value)}<small>${esc(unit)}</small></div><div class="metric-note" title="${esc(note)}">${esc(note)}</div>${percent == null ? '' : `<div class="mini-track"><i style="width:${Math.max(0,Math.min(100,percent))}%"></i></div>`}</article>`;
+const metricMarks={
+  '⌁':{tone:'cpu',path:'<path d="M3 13h5l3-8 4 14 3-7h3"/>'},
+  '▦':{tone:'memory',path:'<rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 10v4M12 10v4M16 10v4M8 3v3M16 3v3M8 18v3M16 18v3"/>'},
+  '▱':{tone:'storage',path:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 13h18M16 16h2"/>'},
+  '▤':{tone:'activity',path:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h4"/>'}
+};
+function metric(label,value,unit,note,percent,icon='▤') {
+  const {tone,path}=metricMarks[icon]||metricMarks['▤'];
+  const symbol=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+  const track=Number.isFinite(percent)?`<div class="mini-track" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,percent))}%"></i></div>`:'';
+  return `<article class="metric" data-tone="${tone}"><div class="metric-top"><span>${esc(label)}</span><span class="metric-icon">${symbol}</span></div><div class="metric-value">${esc(value)}${unit?`<small>${esc(unit)}</small>`:''}</div><div class="metric-note" title="${esc(note)}">${esc(note)}</div>${track}</article>`;
 }
 function notice(id,text) { $(id).hidden = !text; $(id).textContent = text || ''; }
 let serverDetail = 'processes';
@@ -166,7 +173,7 @@ function renderHost() {
     + metric('存储已用',bytes(totalDisk-freeDisk),'',`总计 ${bytes(totalDisk)} · 可用 ${bytes(freeDisk)}`,totalDisk ? (totalDisk-freeDisk)/totalDisk*100 : 0,'▱')
     + metric('运行进程',h.processCount,'个',`${h.threadCount} 线程 · Java ${h.java}`,null,'▤');
   if(state.lastSample !== h.sampledAt && h.cpu.percent != null) {
-    state.history.push({cpu:h.cpu.percent,memory:memoryPct}); if(state.history.length > 60) state.history.shift(); state.lastSample = h.sampledAt;
+    state.history.push({cpu:h.cpu.percent,memory:memoryPct,sampledAt:h.sampledAt}); if(state.history.length > 60) state.history.shift(); state.lastSample = h.sampledAt;
   }
   renderChart();
   $('disk-list').innerHTML = h.disks.map(d => { const usedPct = d.total ? (d.total-d.free)/d.total*100 : 0; return `<div class="stack-row"><div class="row-between"><span class="mono">${esc(d.mount)}</span><small>${bytes(d.total-d.free)} / ${bytes(d.total)}</small></div><div class="track"><i style="width:${usedPct}%${usedPct>90?';background:var(--amber)':''}"></i></div><div class="subtle">${esc(d.name)} · ${esc(d.type)} · 可用 ${bytes(d.free)}</div></div>`; }).join('') || '<div class="empty">暂无挂载卷</div>';
@@ -180,11 +187,47 @@ function renderHost() {
   renderProcesses(); renderRuntimeProcesses(); renderEnvironment();
 }
 function renderChart() {
-  if(!state.history.length) return;
-  const points = state.history; const w = 700,h = 175; const colors=getComputedStyle(document.documentElement);const cpuColor=colors.getPropertyValue('--mint').trim(),memoryColor=colors.getPropertyValue('--blue').trim(),gridColor=colors.getPropertyValue('--border').trim(),labelColor=colors.getPropertyValue('--muted').trim();
-  const path = key => points.map((p,i) => `${i?'L':'M'}${(i/(Math.max(1,points.length-1))*w).toFixed(1)},${(h-p[key]/100*h).toFixed(1)}`).join(' ');
-  const grid = [0,25,50,75,100].map(n => `<line x1="0" y1="${h-n/100*h}" x2="${w}" y2="${h-n/100*h}" stroke="${gridColor}" stroke-dasharray="3 5"/><text x="4" y="${Math.max(11,h-n/100*h-5)}" fill="${labelColor}" font-size="9">${n}%</text>`).join('');
-  $('resource-chart').innerHTML = `<svg viewBox="0 0 ${w} ${h+5}" preserveAspectRatio="none" role="img" aria-label="CPU 和内存使用率趋势"><defs><linearGradient id="cpu-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cpuColor}" stop-opacity=".2"/><stop offset="1" stop-color="${cpuColor}" stop-opacity="0"/></linearGradient></defs>${grid}<path d="${path('cpu')} L${w},${h} L0,${h} Z" fill="url(#cpu-fill)"/><path d="${path('memory')}" fill="none" stroke="${memoryColor}" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="${path('cpu')}" fill="none" stroke="${cpuColor}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+  const points=state.history;
+  if(!points.length)return;
+  const width=700,height=175;
+  const ticks=[100,75,50,25,0];
+  const series=['cpu','memory'].map(key=>{
+    const valid=points.flatMap((point,index)=>{
+      const value=point[key];
+      if(!Number.isFinite(value))return [];
+      const x=points.length===1?width:index/(points.length-1)*width;
+      const y=(1-Math.max(0,Math.min(100,value))/100)*height;
+      return [{x,y}];
+    });
+    const line=valid.map(({x,y},index)=>`${index?'L':'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+    return {key,valid,line};
+  });
+  const [cpu]=series;
+  const area=cpu.valid.length>1
+    ? `<path d="${cpu.line} L${cpu.valid.at(-1).x},${height} L${cpu.valid[0].x},${height} Z" fill="url(#cpu-fill)"/>`
+    : '';
+  const grid=ticks.map(tick=>{
+    const y=height-tick/100*height;
+    return `<line x1="0" x2="${width}" y1="${y}" y2="${y}" class="resource-grid-line"/>`;
+  }).join('');
+  const lines=series.map(({key,line})=>`<path class="resource-line resource-${key}" d="${line}" fill="none" vector-effect="non-scaling-stroke"/>`).join('');
+  const markers=series.map(({key,valid})=>{
+    const point=valid.at(-1);
+    return point?`<i class="resource-marker resource-${key}" style="--plot-x:${point.x/width*100}%;--plot-y:${point.y/height*100}%"></i>`:'';
+  }).join('');
+  const last=points.at(-1);
+  const chart=$('resource-chart');
+  chart.classList.add('has-samples');
+  chart.innerHTML=`<div class="resource-scale" aria-hidden="true">${ticks.map(tick=>`<span>${tick}%</span>`).join('')}</div>
+    <div class="resource-plot" role="img" aria-label="CPU 和内存使用率趋势">
+      <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="cpu-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-opacity=".22"/><stop offset="1" stop-opacity="0"/></linearGradient></defs>
+        ${grid}${area}${lines}
+      </svg>${markers}
+    </div>`;
+  for(const {key} of series)$('chart-'+key).textContent=Number.isFinite(last[key])?`${pct(last[key])}%`:'—';
+  $('chart-start').textContent=points.length>1?time(points[0].sampledAt):'—';
+  $('chart-end').textContent=time(last.sampledAt);
 }
 function processTable(processes) {
   return processes.map(p => `<tr><td>${esc(p.name)}</td><td class="mono muted">${p.pid}</td><td class="mono">${pct(p.cpu)}${p.cpu==null?'':'%'}</td><td class="mono">${bytes(p.memory)}</td><td>${p.threads}</td><td>${badge(p.state,p.state==='RUNNING'?'ok':'')}</td><td class="muted">${uptime(p.uptime)}</td></tr>`).join('');
@@ -372,7 +415,15 @@ Promise.allSettled([api('/lab-catalog.json'),api('/lab-learning.json')]).then(re
   $('lab-discovery-status').textContent=failures.length?failures.join('；'):`已加载 ${presets.length} 个实验，可按知识点浏览或搜索。选择实验后查看运行方式与操作说明。`;
 });
 let requestHistory=[];try{requestHistory=JSON.parse(localStorage.getItem('kuma-console-history')||'[]');if(!Array.isArray(requestHistory))requestHistory=[];}catch{}
-function renderHistory(){$('lab-history').classList.toggle('empty',!requestHistory.length);$('lab-history').innerHTML=requestHistory.map((r,i)=>`<button class="history-row" data-history="${i}"><span>${esc(r.method)}</span><span class="path">${esc(r.path)}</span>${badge(r.status||'失败',r.status>=200&&r.status<300?'ok':'bad')}<span>${r.duration} ms</span><span>${esc(r.time)}</span></button>`).join('')||'暂无请求记录';}
+function labResponseTone(status){
+  const code=Number(status);
+  return code>=200&&code<400?'ok':code>=400&&code<500?'warn':'bad';
+}
+function renderHistory(){
+  $('clear-history').disabled=!requestHistory.length;
+  $('lab-history').classList.toggle('empty',!requestHistory.length);
+  $('lab-history').innerHTML=requestHistory.map((r,i)=>`<button class="history-row" data-history="${i}"><span>${esc(r.method)}</span><span class="path">${esc(r.path)}</span>${badge(r.status||'失败',labResponseTone(r.status))}<span>${esc(r.duration)} ms</span><span>${esc(r.time)}</span></button>`).join('')||'暂无请求记录';
+}
 function saveHistory(){try{localStorage.setItem('kuma-console-history',JSON.stringify(requestHistory));}catch{}renderHistory();}
 $('clear-history').onclick=()=>{requestHistory=[];saveHistory();};$('lab-history').onclick=e=>{const row=e.target.closest('[data-history]');if(!row)return;const r=requestHistory[Number(row.dataset.history)];showLabMode(false);selected=-1;renderPresets();$('lab-method').value=r.method;$('lab-path').value=r.path;$('lab-body').value='';$('lab-request-title').textContent='历史请求 · 请重新填写正文';};renderHistory();
 let lastLabResponse = null;
@@ -381,11 +432,18 @@ function renderLabResponse() {
 }
 $('response-view').onchange=renderLabResponse;
 $('lab-send').onclick=async()=>{
-  const button=$('lab-send');notice('lab-request-error','');const method=$('lab-method').value,path=$('lab-path').value.trim(),body=$('lab-body').value.trim();
+  const button=$('lab-send'),meta=$('lab-response-meta');notice('lab-request-error','');const method=$('lab-method').value,path=$('lab-path').value.trim(),body=$('lab-body').value.trim();
   try {if(body)JSON.parse(body);if(path.includes('{')||path.includes('}'))throw Error('请先把路径中的 {参数} 替换为实际值。');}catch(e){notice('lab-request-error',`请求未发送：${e.message}`);return;}
-  button.disabled=true;button.textContent='请求中…';$('lab-response-meta').textContent='正在等待 Lab 响应…';
-  try {const r=await api('/api/lab/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({method,path,body:method==='GET'?'':body,authorization:$('lab-auth').value})});lastLabResponse=r.body;renderLabResponse();$('lab-response-meta').textContent=`HTTP ${r.status||'连接失败'} · ${r.duration} ms · ${time(Date.now())}${r.truncated?' · 响应超过 1 MiB，已截断':''}`;requestHistory.unshift({method,path,status:r.status,duration:r.duration,time:time(Date.now())});requestHistory=requestHistory.slice(0,20);saveHistory();}
-  catch(e){notice('lab-request-error',e.message);$('lab-response-meta').textContent='请求失败';}finally{button.disabled=false;button.textContent='发送请求 ↗';}
+  button.disabled=true;button.textContent='请求中…';delete meta.dataset.state;meta.textContent='正在等待 Lab 响应…';
+  try {
+    const r=await api('/api/lab/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({method,path,body:method==='GET'?'':body,authorization:$('lab-auth').value})});
+    lastLabResponse=r.body;renderLabResponse();
+    meta.dataset.state=labResponseTone(r.status);
+    meta.textContent=`HTTP ${r.status||'连接失败'} · ${r.duration} ms · ${time(Date.now())}${r.truncated?' · 响应超过 1 MiB，已截断':''}`;
+    requestHistory.unshift({method,path,status:r.status,duration:r.duration,time:time(Date.now())});
+    requestHistory=requestHistory.slice(0,20);saveHistory();
+  }catch(e){notice('lab-request-error',e.message);meta.dataset.state='bad';meta.textContent='请求失败';}
+  finally{button.disabled=false;button.textContent='发送请求 ↗';}
 };
 $('copy-response').onclick=async()=>{try{await navigator.clipboard.writeText(lastLabResponse ?? $('lab-response').textContent);$('copy-response').textContent='已复制';setTimeout(()=>$('copy-response').textContent='复制原始响应',1500);}catch{$('copy-response').textContent='复制失败';}};
 let labControlBusy=false, labPollBusy=false;

@@ -1,16 +1,36 @@
-// Export the generated Yuna portrait for Electron, Windows shortcuts and packaged EXEs.
-const {app,nativeImage}=require('electron');
+// Rasterize the shared Console mark for Electron and Windows shortcuts.
+const {app,BrowserWindow,nativeImage}=require('electron');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const assets=path.resolve(__dirname,'../renderer/assets');
 app.setPath('userData',path.resolve(__dirname,'../build/icon-profile'));
 app.commandLine.appendSwitch('disable-gpu');
+app.on('window-all-closed',()=>{});
+async function rasterizeMark() {
+  const svg=await fs.readFile(path.join(assets,'kuma-console.svg'));
+  const url='data:image/svg+xml;base64,'+svg.toString('base64');
+  const window=new BrowserWindow({show:false,webPreferences:{sandbox:true}});
+  try {
+    await window.loadURL('data:text/html,<meta charset=utf-8>');
+    const png=await window.webContents.executeJavaScript(`(async()=>{
+      const mark=new Image();
+      mark.src=${JSON.stringify(url)};
+      await mark.decode();
+      if(mark.naturalWidth!==mark.naturalHeight)throw Error('Console mark must be square.');
+      const canvas=document.createElement('canvas');
+      canvas.width=canvas.height=256;
+      canvas.getContext('2d').drawImage(mark,0,0,256,256);
+      return canvas.toDataURL('image/png');
+    })()`);
+    const image=nativeImage.createFromDataURL(png);
+    if(image.isEmpty())throw Error('Console mark could not be rasterized.');
+    return image;
+  } finally {
+    window.destroy();
+  }
+}
 app.whenReady().then(async()=>{
-  const source=nativeImage.createFromPath(path.join(assets,'yuna/app-icon-v1.png'));
-  if(source.isEmpty())throw Error('Yuna app icon source could not be loaded.');
-  const {width,height}=source.getSize();
-  if(width!==height)throw Error('Yuna app icon source must be square.');
-  const image=source.resize({width:256,height:256,quality:'best'});
+  const image=await rasterizeMark();
   await fs.writeFile(path.join(assets,'kuma-console.png'),image.toPNG());
   const sizes=[16,24,32,48,64,128,256];
   const frames=sizes.map(size=>image.resize({width:size,height:size,quality:'best'}).toPNG());
@@ -24,5 +44,5 @@ app.whenReady().then(async()=>{
   });
   await fs.writeFile(path.join(assets,'kuma-console.ico'),Buffer.concat([directory,...frames]));
   if(nativeImage.createFromPath(path.join(assets,'kuma-console.ico')).isEmpty())throw Error('Generated Windows icon could not be loaded.');
-  console.log('Generated Yuna Console PNG and seven-size Windows ICO.');app.quit();
+  console.log('Generated Console PNG and seven-size Windows ICO.');app.quit();
 }).catch(error=>{console.error(error);app.exit(1);});

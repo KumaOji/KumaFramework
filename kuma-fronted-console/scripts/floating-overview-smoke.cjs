@@ -50,7 +50,12 @@ app.whenReady().then(async()=>{
     preload:path.resolve(__dirname,'../electron/floating-preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true}});
   await main.loadURL('data:text/html,<h1>Console test window</h1>');
   const control=createFloatingOverview({mainWindow:main,origin:`http://127.0.0.1:${server.address().port}`,
-    trimMemory:async()=>{memoryTrims++;return {trimmed:3,total:4};}});
+    trimMemory:async()=>{
+      memoryTrims++;
+      await pause(250);
+      return {trimmed:134,total:190,fileCache:memoryTrims===1?'restricted':'flushed',
+        availableBefore:5*1024**3,availableAfter:6*1024**3};
+    }});
   main.show();main.minimize();
   await until(()=>control.getWindow()?.isVisible(),'Minimize did not show the orb');
   const floating=control.getWindow(),evaluate=source=>floating.webContents.executeJavaScript(source);
@@ -131,10 +136,22 @@ app.whenReady().then(async()=>{
     }
   }
   screen.getCursorScreenPoint=originalCursor;
-  // Real click opens; keyboard Escape closes; values are fetched through the real preload.
-  floating.webContents.sendInputEvent({type:'mouseDown',x:42,y:42,button:'left',clickCount:1});
-  floating.webContents.sendInputEvent({type:'mouseUp',x:42,y:42,button:'left',clickCount:1});
-  await until(()=>evaluate('!document.getElementById("overview").hidden'),'Click did not expand');
+  // Left click trims in the compact orb. Right click opens the panel.
+  const clickOrb=button=>{
+    floating.webContents.sendInputEvent({type:'mouseDown',x:42,y:42,button,clickCount:1});
+    floating.webContents.sendInputEvent({type:'mouseUp',x:42,y:42,button,clickCount:1});
+  };
+  assert.equal(memoryTrims,0,'Dragging must not trim memory');
+  clickOrb('left');
+  if(process.platform==='win32'){
+    await until(()=>evaluate('document.getElementById("orb-value").textContent==="整理中…"'),'Orb did not show progress');
+    await until(()=>evaluate('document.getElementById("orb-value").textContent==="已整理"'),'Orb did not show the trim outcome');
+    assert.equal(memoryTrims,1);
+  }
+  assert.equal(floating.getBounds().width,84,'Left click unexpectedly opened the panel');
+  assert.equal(await evaluate('document.getElementById("overview").hidden'),true);
+  clickOrb('right');
+  await until(()=>evaluate('!document.getElementById("overview").hidden'),'Right click did not expand');
   assert.equal(floating.getBounds().width,360);
   assert.equal(await evaluate('document.getElementById("memory").textContent'),'62.5%');
   assert.equal(await evaluate('document.getElementById("processes").textContent'),'236');
@@ -142,12 +159,15 @@ app.whenReady().then(async()=>{
   assert.ok(await evaluate('document.getElementById("overview").getBoundingClientRect().bottom<innerHeight'),'Panel is clipped');
   await pause(200);
   await fs.writeFile(path.join(output,'expanded.png'),(await floating.webContents.capturePage()).toPNG());
-  assert.equal(memoryTrims,0,'Expanding the orb must not trim memory');
+  assert.equal(memoryTrims,process.platform==='win32'?1:0,'Right click must not trim memory');
   assert.deepEqual(stoppedServices,[],'Expanding the orb must not stop services');
   if(process.platform==='win32'){
-    await evaluate('document.getElementById("trim-memory").click()');
-    await until(()=>evaluate('document.getElementById("memory-feedback").textContent.includes("3/4")'),'Memory trim outcome not shown');
+    await until(()=>evaluate('document.getElementById("memory-feedback").textContent.includes("134/190 个 Windows 进程")'),'System memory trim outcome not shown');
     assert.equal(memoryTrims,1);
+    assert.ok(await evaluate('document.getElementById("memory-feedback").textContent.includes("系统文件缓存需管理员权限")'));
+    assert.ok(await evaluate('document.getElementById("memory-feedback").textContent.includes("5.0 GiB → 6.0 GiB")'));
+    await evaluate('document.getElementById("trim-memory").click()');
+    await until(()=>evaluate('document.getElementById("memory-feedback").textContent.includes("系统文件缓存已整理")'),'File cache outcome not shown');
   }else assert.equal(await evaluate('document.getElementById("trim-memory").disabled'),true);
   await evaluate('document.getElementById("show-services").click()');
   await until(()=>evaluate('document.querySelectorAll("#services-list input").length===2'),'Stoppable services not shown');
@@ -182,8 +202,8 @@ app.whenReady().then(async()=>{
   await evaluate('document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))');
   await until(()=>floating.getBounds().width===84,'Escape did not collapse');
   await fs.writeFile(path.join(output,'orb.png'),(await floating.webContents.capturePage()).toPNG());
-  await evaluate('document.getElementById("orb").click()');
-  await until(()=>evaluate('!document.getElementById("overview").hidden'),'Second click did not expand');
+  clickOrb('right');
+  await until(()=>evaluate('!document.getElementById("overview").hidden'),'Second right click did not expand');
   await evaluate('document.getElementById("restore").click()');
   await until(()=>!main.isMinimized()&&!floating.isVisible(),'Restore did not hide orb');
   await pause(100);const hiddenRequests=requests;await pause(2200);
@@ -194,6 +214,6 @@ app.whenReady().then(async()=>{
   main.destroy();
   assert.equal(floating.isDestroyed(),true,'Closing console left an orphan orb');
   server.close();
-  console.log('PASS: minimize, click, drag vs click, edge reversal, monitor crossing, counterclockwise loops, delayed bounds readback, stable window size, expanded drag, screen bounds, overview data, disconnect/recovery, Escape, restore, hidden polling, IPC isolation and cleanup');
+  console.log('PASS: left-click memory trim, right-click overview, service controls, drag, screen bounds, monitoring, Escape, restore, IPC isolation and cleanup');
   app.exit(0);
 }).catch(error=>{console.error(error);server?.close();app.exit(1);});

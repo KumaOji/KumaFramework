@@ -1,8 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="base" x1="8" y1="4" x2="56" y2="63" gradientUnits="userSpaceOnUse"><stop stop-color="#47657D"/><stop offset="1" stop-color="#1B2C40"/></linearGradient>
-    <linearGradient id="mark" x1="19" y1="15" x2="45" y2="50" gradientUnits="userSpaceOnUse"><stop stop-color="#F1FAFF"/><stop offset="1" stop-color="#9BD6E9"/></linearGradient>
+    <linearGradient id="tile" x1="5" y1="5" x2="57" y2="57" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#284D5D"/>
+      <stop offset="1" stop-color="#111D30"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="19" y1="18" x2="44" y2="47" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#EAFBFF"/>
+      <stop offset="1" stop-color="#A4E3E5"/>
+    </linearGradient>
   </defs>
-  <rect x="1" y="1" width="62" height="62" rx="16" fill="url(#base)" stroke="#A5CDDF" stroke-opacity=".5" stroke-width="1.5"/>
-  <path d="M22 17V47M43 17L25 33L44 47" stroke="url(#mark)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="3" y="3" width="58" height="58" rx="14" fill="url(#tile)" stroke="#75C2CE" stroke-opacity=".66" stroke-width="1.5"/>
+  <path d="M20 19V45M39 19L23 32L39 45" stroke="url(#ink)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="48" cy="45" r="2.8" fill="#6AE0D1"/>
 </svg>

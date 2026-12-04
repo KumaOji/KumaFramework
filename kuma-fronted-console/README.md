@@ -31,7 +31,7 @@ n8n 当前返回 `X-Frame-Options: SAMEORIGIN`，拒绝 Console 跨源嵌入，�
 
 左下角独立的「Console 配置」入口位于工作空间分组之外，折叠分组后仍可访问，窄侧栏显示齿轮图标。配置页（`#settings`）集中提供深浅主题、浏览器启动欢迎动画开关、动画预览、Windows 桌面开机自启及当前客户端信息。主题与欢迎动画偏好保存在当前客户端；桌面启动页继续用于展示真实服务启动进度。
 
-顶部标题栏、侧栏、启动页和浏览器页签共用 Yuna 头像 `renderer/assets/kuma-console.png`；桌面窗口、托盘和打包程序使用同目录的 ICO / PNG。头像原图位于 `renderer/assets/yuna/app-icon-v1.png`，提示词见同目录 `APP-ICON.md`。更新原图后运行 `pnpm run build:icons`，生成 256px PNG 与包含 16–256px 七种尺寸的 Windows ICO，再重建后端。
+Console 使用深蓝底、冰青色 K 字标作为应用图标。源文件为 `renderer/assets/kuma-console.svg`。更新后运行 `pnpm run build:icons`，生成供标题栏、侧栏、启动页、浏览器页签、桌面快捷方式和托盘使用的 256 px PNG 和七种尺寸的 Windows ICO，再重建后端。
 
 `renderer/yuna-workspace.js` 统一组织页头和导航图片，保留原有监控数据节点与操作按钮；`renderer/yuna-workspace.css` 提供场景主题，最后加载的 `renderer/design-system.css` 统一字体、卡片、边框、阴影及控件状态。普通卡片使用 16px 圆角和轻阴影，内部容器使用 11px 圆角，控件使用 9px 圆角；深浅主题分别设置边框、阴影和焦点颜色，字体使用本地系统字体，无需联网。`renderer/assets/yuna/` 保存本地插画与生成记录，运行时不依赖 Yuna 项目路径或外部图片服务。Electron 启动页使用同套插画与独立的 `electron/yuna-splash.css`。
 
@@ -74,7 +74,7 @@ pnpm start
 
 窗口提供原生最小化、最大化、关闭及可拖动标题栏。最小化、隐藏和关闭窗口均收起到右下角系统托盘（可在 Windows 隐藏图标折叠栏中找到），程序和后端继续运行；启动过程中关闭窗口也会在后台继续启动。单击或双击托盘图标、托盘菜单「打开 Kuma Console」或重复启动均可恢复已有窗口。`pnpm start` 会自动构建并启动后端；通过托盘菜单「退出 Kuma Console」或窗口菜单「设置 → 退出」才真正退出，并停止本次启动的后端或取消进行中的启动。如果连接的是此前单独启动的控制台，则保留原服务；可用后端模块的 `stop-console.cmd` 停止它。托盘图标的具体位置由 Windows 管理。
 
-桌面窗口最小化时自动显示置顶的 Yuna 悬浮球，可拖动调整位置，球上的数字和环形进度显示物理内存使用率。点击展开「本机概览」，查看 CPU、内存、存储、进程数、运行时间及上下行网速，每 2 秒读取本机监控数据；断线时保留最近数值并提示重试，过期采样也会明确标记。再次点击球、面板右上角 × 或按 Esc 可收起；「打开 Kuma Console」恢复主窗口并隐藏悬浮球。恢复主窗口后停止悬浮球轮询，退出程序时销毁悬浮窗口。此功能仅适用于 Electron 桌面客户端。
+桌面窗口最小化时显示置顶的 Yuna 悬浮球。左键单击直接整理 Windows 系统内存，进度和结果显示在球上。右键打开「本机概览」，可查看资源采样、整理结果并管理本机服务。拖动可调整位置。再次右键、点击面板右上角 × 或按 Esc 可收起面板。「打开 Kuma Console」恢复主窗口并停止悬浮球轮询。此功能适用于 Electron 桌面客户端。
 
 退出 Kuma Console 只停止 Console 自身的后端，保留 UAA、Gateway、Blog 前后端、Lab、dsh、正在进行的服务构建，以及 WSL 和其中的中间件与集群。项目服务通过各自的停止按钮手动停止。需要关闭时，在「服务器与 WSL」中手动选择关闭发行版或关闭全部 WSL。
 

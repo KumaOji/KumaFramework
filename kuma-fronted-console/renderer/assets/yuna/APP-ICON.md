@@ -2,7 +2,7 @@
 
 Generated with the built-in `image_gen` tool on 2026-10-31. `startup-jacket-v2.png` was visually inspected and used as a character/style reference. The original master is `app-icon-v1.png`, with transparency preserved.
 
-`npm run build:icons` uses Electron nativeImage to resize the master into `../kuma-console.png` (256 px) and `../kuma-console.ico` (16, 24, 32, 48, 64, 128 and 256 px PNG frames). These are used by the browser favicon, sidebar brand, desktop title bar, splash, Electron window, system tray and packaged EXE. The old SVG is retained as an unused legacy asset.
+This portrait was used as the app icon before the Console switched to the K mark in `../kuma-console.svg`. The source portrait and its generation prompt are retained here.
 
 ## Final generation prompt
 
