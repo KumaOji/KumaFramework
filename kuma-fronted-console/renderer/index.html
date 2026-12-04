@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="/sakura.css">
   <link rel="stylesheet" href="/yuna-workspace.css">
   <link rel="stylesheet" href="/design-system.css">
+  <link rel="stylesheet" href="/overview.css">
+  <link rel="stylesheet" href="/workspace-layout.css">
   <script src="/lab-catalog.js" defer></script>
   <script src="/guide-format.js" defer></script>
   <script src="/console.js" defer></script>
@@ -48,12 +50,47 @@
     <header><div class="breadcrumb">工作空间 <span>/</span> <strong id="page-title">本机概览</strong></div><div class="header-right"><span id="clock"></span><button id="theme-toggle" class="button quiet" aria-label="切换深浅主题" title="切换深浅主题">深色模式</button><button id="pause" class="button quiet">暂停刷新</button><button id="refresh" class="button">↻ 刷新</button><span id="connection" class="connection"><i class="live-dot"></i>连接中</span></div></header>
     <main>
       <section class="page" id="overview">
-        <div class="anime-hero overview-hero"><div class="hero-copy"><span class="hero-kicker">KUMA CONSOLE · YOUR DEV SPACE</span><h1>把好奇心，变成下一次探索。</h1><p>服务、系统与实验，在一个工作空间里井然有序。</p><a href="#lab" class="button primary">进入实验室 <span>↗</span></a></div><span class="hero-caption">Kuma 的星夜实验室</span></div>
-        <div class="page-heading"><div><h1>本机概览</h1><p id="host-subtitle">正在采集 CPU、内存、存储和进程数据</p></div><div class="update-stamp">最近采样<span id="host-updated">—</span></div></div>
+        <div class="observatory">
+          <div class="observatory-copy">
+            <p class="observatory-brand" lang="en">Kuma Console</p>
+            <h1>本机概览</h1>
+            <p id="host-subtitle">正在采集 CPU、内存、存储和进程数据</p>
+            <p class="observatory-sample">最近采样 <span id="host-updated">—</span></p>
+          </div>
+          <div class="observatory-stage" aria-hidden="true">
+            <img class="observatory-yuna" src="/assets/yuna/overview/yuna.webp" alt="" width="507" height="760" decoding="async">
+          </div>
+        </div>
         <div id="overview-tabs" class="infrastructure-tabs" role="tablist" aria-label="本机概览视图"><button id="overview-system-tab" role="tab" aria-controls="overview-system" aria-selected="true" tabindex="0" data-overview-view="system">系统概览</button><button id="overview-network-tab" role="tab" aria-controls="network" aria-selected="false" tabindex="-1" data-overview-view="network">本机网络</button><button id="overview-router-tab" role="tab" aria-controls="router" aria-selected="false" tabindex="-1" data-overview-view="router">本机路由器</button></div>
         <div id="overview-system" role="tabpanel" aria-labelledby="overview-system-tab">
         <div id="host-warning" class="notice" hidden></div>
         <div class="metrics" id="host-metrics"><div class="metric skeleton">正在采样…</div></div>
+        <section class="overview-destinations" aria-labelledby="overview-destinations-title">
+          <h2 id="overview-destinations-title">工作空间入口</h2>
+          <div class="overview-destination-grid">
+            <a class="overview-destination" data-destination="server" href="#server">
+              <div class="overview-destination-art" aria-hidden="true">
+                <img src="/assets/yuna/overview/server-observatory.webp" alt="" width="1440" height="720" loading="lazy" decoding="async">
+              </div>
+              <img class="overview-destination-sticker" src="/assets/yuna/overview/fix-it.webp" alt="" loading="lazy" decoding="async">
+              <div class="overview-destination-copy"><h3>服务器与 WSL</h3><p>查看远程服务器与本机 k3s</p><span class="overview-destination-arrow" aria-hidden="true">↗</span></div>
+            </a>
+            <a class="overview-destination" data-destination="projects" href="#projects">
+              <div class="overview-destination-art" aria-hidden="true">
+                <img src="/assets/yuna/overview/projects-observatory.webp" alt="" width="1440" height="576" loading="lazy" decoding="async">
+              </div>
+              <img class="overview-destination-sticker" src="/assets/yuna/overview/coding.webp" alt="" loading="lazy" decoding="async">
+              <div class="overview-destination-copy"><h3>项目与组件</h3><p>查看服务与公共面板</p><span class="overview-destination-arrow" aria-hidden="true">↗</span></div>
+            </a>
+            <a class="overview-destination" data-destination="lab" href="#lab">
+              <div class="overview-destination-art" aria-hidden="true">
+                <img src="/assets/yuna/overview/lab-observatory.webp" alt="" width="1440" height="576" loading="lazy" decoding="async">
+              </div>
+              <img class="overview-destination-sticker" src="/assets/yuna/overview/idea.webp" alt="" loading="lazy" decoding="async">
+              <div class="overview-destination-copy"><h3>Lab 实验室</h3><p>查找接口与终端实验</p><span class="overview-destination-arrow" aria-hidden="true">↗</span></div>
+            </a>
+          </div>
+        </section>
         <div class="overview-grid"><article class="panel"><div class="panel-heading"><div><h2>资源趋势</h2><p>当前会话 · 最近 60 个采样点</p></div><div class="legend"><span><i class="mint"></i>CPU</span><span><i class="blue"></i>内存</span></div></div><div id="resource-chart" class="chart-placeholder">等待第二次采样</div><div class="chart-axis"><span>更早</span><span>实时</span></div></article>
         <article class="panel environment"><div class="panel-heading"><h2>监控摘要</h2></div><div id="environment-summary" class="empty">正在读取可用监控项…</div><a class="text-link" href="#projects">查看全部项目 ↗</a></article></div>
         <div class="two-columns"><article class="panel"><div class="panel-heading"><h2>存储空间</h2><span class="muted">本机挂载卷</span></div><div id="disk-list" class="stack-list"></div></article><article class="panel"><div class="panel-heading"><h2>网络接口</h2><a class="button small" href="#overview/network">网络详情与连通性 ↗</a></div><div id="network-list" class="stack-list"></div></article></div>
@@ -77,17 +114,30 @@
         <div class="page-heading"><div><h1>服务器与 WSL</h1><p>远程服务器、本机 WSL 与 k3s，在同一工作空间管理。</p></div></div>
         <div id="infrastructure-tabs" class="infrastructure-tabs" role="tablist" aria-label="服务环境"><button id="infrastructure-remote-tab" role="tab" aria-controls="infrastructure-remote" aria-selected="true" tabindex="0" data-environment="remote">远程服务器</button><button id="infrastructure-wsl-tab" role="tab" aria-controls="cluster" aria-selected="false" tabindex="-1" data-environment="wsl">本机 WSL / k3s <span id="cluster-badge" class="count">—</span></button></div>
         <div id="infrastructure-remote" role="tabpanel" aria-labelledby="infrastructure-remote-tab">
-        <div class="infrastructure-section-heading"><div><h2>服务器状态</h2><p id="server-subtitle">正在连接服务器…</p></div><div class="update-stamp">最近成功采样<span id="server-updated">—</span></div></div>
-        <div id="server-warning" class="notice" hidden></div>
-        <div class="panel-heading"><span id="server-status" class="status">连接中</span><span class="muted">每 15 秒采样 · <span id="server-checked">—</span></span></div>
-        <div class="metrics" id="server-metrics"><div class="metric skeleton">等待服务器采样…</div></div>
+        <section class="panel workspace-summary" aria-labelledby="server-summary-title">
+          <div class="infrastructure-section-heading">
+            <div><div class="workspace-status-heading"><h2 id="server-summary-title">服务器状态</h2><span id="server-status" class="status">连接中</span></div><p id="server-subtitle">正在连接服务器…</p></div>
+            <dl class="workspace-sampling">
+              <div><dt>最近成功采样</dt><dd id="server-updated">—</dd></div>
+              <div><dt>最近检查 · 每 15 秒</dt><dd id="server-checked">—</dd></div>
+            </dl>
+          </div>
+          <div id="server-warning" class="notice" hidden></div>
+          <div class="metrics" id="server-metrics"><div class="metric skeleton">等待服务器采样…</div></div>
+        </section>
         <article class="panel"><div class="panel-heading"><div><h2>服务器 k3s 集群</h2><p id="server-k3s-summary">等待集群采样…</p></div><span id="server-k3s-status" class="status">—</span></div><div id="server-k3s-warning" class="notice" hidden></div><div class="tabs" id="server-k3s-tabs"><button class="active" data-kind="Pod">Pods</button><button data-kind="workload">工作负载</button><button data-kind="Node">节点</button><button data-kind="Service">服务</button><button data-kind="PersistentVolumeClaim">存储</button><button data-kind="Event">异常事件</button></div><div class="panel-heading"><div class="controls"><select id="server-k3s-namespace" aria-label="服务器集群命名空间"><option value="">全部命名空间</option></select><input id="server-k3s-search" type="search" placeholder="搜索名称或状态" aria-label="搜索服务器集群资源"></div></div><div id="server-k3s-table" class="table-wrap"><div class="empty">等待服务器 k3s 数据…</div></div><div class="table-footer">每 15 秒采样 · Pod 显示就绪容器与累计重启次数</div></article>
         <div class="two-columns"><article class="panel"><div class="panel-heading"><h2>存储空间</h2></div><div id="server-disks" class="stack-list"></div></article><article class="panel"><div class="panel-heading"><h2>网络接口</h2><span class="muted">累计流量</span></div><div id="server-networks" class="stack-list"></div></article></div>
         <article class="panel"><div class="panel-heading"><h2>进程与服务</h2><span class="muted">进程按内存排序 · 最多 60 个</span></div><div class="tabs" id="server-tabs"><button class="active" data-detail="processes">进程</button><button data-detail="ports">监听端口</button><button data-detail="services">系统服务</button><button data-detail="containers">容器</button></div><pre id="server-detail">等待服务器采样…</pre></article>
         </div>
         <div id="cluster" role="tabpanel" aria-labelledby="infrastructure-wsl-tab" hidden>
-        <div class="infrastructure-section-heading"><div><h2>WSL / k3s</h2><p>跨命名空间查看工作负载、服务、存储与事件</p></div><div class="update-stamp">最近采样<span id="cluster-updated">—</span></div></div>
-        <div id="cluster-warning" class="notice" hidden></div><div class="metrics" id="cluster-metrics"></div>
+        <section class="panel workspace-summary" aria-labelledby="cluster-summary-title">
+          <div class="infrastructure-section-heading">
+            <div><h2 id="cluster-summary-title">WSL / k3s</h2><p>跨命名空间查看工作负载、服务、存储与事件</p></div>
+            <dl class="workspace-sampling"><div><dt>最近采样</dt><dd id="cluster-updated">—</dd></div></dl>
+          </div>
+          <div id="cluster-warning" class="notice" hidden></div>
+          <div class="metrics" id="cluster-metrics"></div>
+        </section>
         <article class="panel wsl-management-panel"><div class="panel-heading"><div><div class="wsl-title-row"><h2 id="wsl-title">WSL 发行版</h2><span id="wsl-control-status" class="status" role="status" aria-live="polite">正在读取 WSL 状态…</span></div><p>选择发行版启动或关闭；关闭会停止其中的集群和服务。</p></div><div class="controls wsl-management-controls"><select id="wsl-control-select" aria-label="选择要控制的 WSL 发行版"></select><button id="wsl-start" class="button primary" disabled>启动发行版</button><button id="wsl-stop" class="button" disabled>关闭发行版</button><button id="wsl-shutdown" class="button" disabled>关闭全部 WSL</button></div></div><div id="wsl-control-error" class="notice" hidden></div><pre id="wsl-distributions" class="compact-pre">正在读取发行版…</pre><details><summary>Linux 系统、内存、文件系统、进程与监听端口</summary><pre id="wsl-system"></pre></details><details><summary>节点与 Pod 实时资源用量</summary><pre id="k3s-metrics"></pre></details></article>
         <article class="panel"><div class="panel-heading"><div><h2>WSL 系统详情</h2><p>选择运行中的发行版，查看完整进程、网络、磁盘与系统服务</p></div><div class="controls"><select id="wsl-select" aria-label="选择 WSL 发行版"></select><button id="inspect-wsl" class="button primary">读取详情</button></div></div><div class="tabs" id="wsl-tabs"><button class="active" data-section="SYSTEM">系统</button><button data-section="CPU">CPU</button><button data-section="MEMORY">内存</button><button data-section="DISKS">磁盘</button><button data-section="NETWORK">网络</button><button data-section="PROCESSES">全部进程</button><button data-section="PORTS">监听端口</button><button data-section="SERVICES">系统服务</button></div><pre id="wsl-detail">选择发行版后读取详情</pre><div id="wsl-detail-meta" class="table-footer">查询结果缓存 15 秒</div></article>
         <article class="panel"><div class="panel-heading"><h2>集群资源</h2><div class="controls"><select id="namespace-filter" aria-label="命名空间"><option value="">全部命名空间</option></select><input id="resource-search" type="search" placeholder="搜索资源" aria-label="搜索集群资源"></div></div><div class="tabs" id="resource-tabs"><button class="active" data-kind="Pod">Pods</button><button data-kind="workload">工作负载</button><button data-kind="Service">服务</button><button data-kind="storage">存储</button><button data-kind="Event">事件</button><button data-kind="Node">节点</button><button data-kind="explorer">资源浏览器</button></div><div id="cluster-table" class="table-wrap"></div>
@@ -100,9 +150,11 @@
         <div class="page-heading"><div><h1>项目与组件</h1><p>项目服务、公共组件与 Blog，在同一处管理。</p></div></div>
         <div id="service-tabs" class="infrastructure-tabs" role="tablist" aria-label="项目与组件视图"><button id="service-projects-tab" role="tab" aria-controls="project-services" aria-selected="true" tabindex="0" data-service-view="projects">项目服务</button><button id="service-panels-tab" role="tab" aria-controls="public-panels" aria-selected="false" tabindex="-1" data-service-view="panels">本机与 WSL 地址</button></div>
         <div id="project-services" role="tabpanel" aria-labelledby="service-projects-tab">
-        <div class="infrastructure-section-heading"><div><h2>项目服务</h2><p>区分服务可达与健康检查通过，每 10 秒探测一次</p></div><div class="update-stamp">最近采样<span id="projects-updated">—</span></div></div>
+        <div class="infrastructure-section-heading workspace-view-heading">
+          <div><h2>项目服务</h2><p>区分服务可达与健康检查通过，每 10 秒探测一次</p></div>
+          <dl class="workspace-sampling"><div><dt>最近采样</dt><dd id="projects-updated">—</dd></div></dl>
+        </div>
         <div id="projects-warning" class="notice" hidden></div>
-        <article class="panel"><div class="panel-heading"><div><h2>全部项目 <span id="catalog-count" class="muted"></span></h2><p>项目模块与依赖关系</p></div><div class="controls"><select id="catalog-filter" aria-label="项目范围"><option value="all">全部项目</option><option value="started" selected>已启动</option><option value="disabled">未启用 Demo</option></select><input id="catalog-search" type="search" placeholder="搜索项目或 starter" aria-label="搜索项目或 starter"></div></div><div id="catalog-warning" class="notice" hidden></div><div id="project-catalog" class="table-wrap"><div class="empty">正在读取项目目录…</div></div><div class="table-footer">依赖目录随控制台构建更新；引入 starter 不代表对应功能已在运行时启用。</div></article>
         <article id="configured-services" class="panel configured-services"><div class="panel-heading"><div><h2>本机项目服务</h2><p>查看本机项目运行状态，管理启动、停止与运行日志。</p></div><div class="controls"><span id="project-status-count" class="muted" role="status"></span><select id="project-status-filter" aria-label="服务启动状态"><option value="all">全部项目</option><option value="started">已启动或 HTTP 可达</option></select></div></div>
         <div id="project-cards" class="service-summary-grid">
           <article class="managed-service-card service-summary" data-managed-service="dsh"><div class="service-summary-heading"><span class="service-summary-icon" aria-hidden="true">✧</span><div><h3>DeepSeek Harness</h3><p>本机 AI 工作台</p></div></div><div class="service-summary-status" data-service-status="dsh"><span class="status">读取中</span></div><p class="service-summary-address" data-service-address="dsh">正在读取地址…</p><button class="button service-summary-open" data-service-open="dsh" aria-haspopup="dialog">查看详情 <span aria-hidden="true">↗</span></button><div data-service-detail="dsh" class="service-detail-content" hidden><div class="panel-heading"><div><h2>DeepSeek Harness <span id="dsh-state" class="status">读取中</span></h2><p id="dsh-message" role="status">正在读取 dsh 状态…</p></div></div><div class="controls"><button id="dsh-start" class="button primary" disabled>启动 dsh</button><button id="dsh-stop" class="button" disabled>停止</button><button id="dsh-open" class="button" disabled>打开工作台 ↗</button><button id="dsh-refresh" class="button">刷新</button></div><p id="dsh-directory" class="muted mono">—</p><details id="dsh-log-details"><summary>启动日志</summary><pre id="dsh-logs">尚无日志</pre></details></div></article>
@@ -113,7 +165,9 @@
           <div class="panel-heading"><div><h2>Blog 前端 <span id="blog-process-state" class="status">读取中</span></h2><p id="blog-process-message" aria-live="polite">正在读取进程状态…</p></div><div class="controls"><button id="blog-start" class="button primary" disabled>启动前端</button><button id="blog-stop" class="button" disabled>停止前端</button><button id="blog-sync" class="button" disabled>同步知识仓库</button><button id="blog-logs" class="button">前端日志</button></div></div><p id="blog-knowledge-message" class="muted" aria-live="polite">启动 Blog 时自动同步知识仓库</p><div id="blog-process-error" class="notice" hidden></div>
           <div class="panel-heading"><div><h2>Blog 后端 <span id="blog-backend-state" class="status">读取中</span></h2><p id="blog-backend-message" aria-live="polite">正在读取后端状态…</p></div><div class="controls"><button id="blog-backend-start" class="button" disabled>启动后端</button><button id="blog-backend-stop" class="button" disabled>停止后端</button><button id="blog-backend-logs" class="button">查看日志</button><button id="blog-backend-log-clear" class="button" title="仅清空当前显示，不删除日志文件">清空日志</button></div></div><div id="blog-backend-error" class="notice" hidden></div>
           <div class="stack-row"><span>前端地址</span> <code id="blog-url">http://localhost:4321</code></div><div class="stack-row"><span>前端目录</span> <code id="blog-directory"></code></div><div class="stack-row"><span>后端地址</span> <code id="blog-backend-url">http://localhost:9000/api</code></div><div class="stack-row"><span>中间件环境</span> <code id="blog-backend-distribution"></code></div><pre id="blog-process-log" hidden></pre><pre id="blog-backend-log" hidden></pre>
-        </div></article>        <article class="managed-service-card service-summary" data-managed-service="lab"><div class="service-summary-heading"><span class="service-summary-icon" aria-hidden="true">⚗</span><div><h3>Lab</h3><p>技术实验服务</p></div></div><div class="service-summary-status" data-service-status="lab"><span class="status">读取中</span></div><p class="service-summary-address" data-service-address="lab">正在读取地址…</p><button class="button service-summary-open" data-service-open="lab" aria-haspopup="dialog">查看详情 <span aria-hidden="true">↗</span></button><div data-service-detail="lab" class="service-detail-content" hidden><div class="panel-heading"><div><span class="eyebrow">实验服务</span><h2>LabApplication <span id="lab-process-state" class="status">读取中</span></h2><p id="lab-process-message" aria-live="polite">正在读取进程状态…</p></div><div class="controls"><a class="button small" href="#lab">进入实验室 ↗</a><button id="lab-start" class="button primary" disabled>启动 Lab</button><button id="lab-stop" class="button" disabled>停止 Lab</button><button id="lab-logs" class="button" aria-expanded="false" aria-controls="lab-process-log">查看日志</button></div></div><div id="lab-process-error" class="notice" hidden></div><pre id="lab-process-log" hidden></pre></div></article><div id="project-probe-cards" class="service-probes"></div></div></article><dialog id="service-dialog" class="service-dialog" aria-labelledby="service-dialog-title"><div class="service-dialog-header"><div><span class="eyebrow">服务管理</span><h2 id="service-dialog-title">服务详情</h2></div><button id="service-dialog-close" class="button quiet" aria-label="关闭服务详情">关闭 ✕</button></div><div id="service-dialog-body"></div></dialog><article class="panel"><div class="panel-heading"><div><h2>自动发现的 Kuma 项目</h2><p>按 Application 主类或仓库 JAR 识别运行进程，并关联实际监听端口</p></div><span class="chip">本机进程</span></div><div id="discovered-projects" class="table-wrap"></div></article><article class="panel"><div class="panel-heading"><h2>本机 Java / Node / Python 进程</h2><span class="muted">含 IDE、Gradle 和应用进程</span></div><div id="runtime-processes" class="table-wrap"></div></article>
+        </div></article>        <article class="managed-service-card service-summary" data-managed-service="lab"><div class="service-summary-heading"><span class="service-summary-icon" aria-hidden="true">⚗</span><div><h3>Lab</h3><p>技术实验服务</p></div></div><div class="service-summary-status" data-service-status="lab"><span class="status">读取中</span></div><p class="service-summary-address" data-service-address="lab">正在读取地址…</p><button class="button service-summary-open" data-service-open="lab" aria-haspopup="dialog">查看详情 <span aria-hidden="true">↗</span></button><div data-service-detail="lab" class="service-detail-content" hidden><div class="panel-heading"><div><span class="eyebrow">实验服务</span><h2>LabApplication <span id="lab-process-state" class="status">读取中</span></h2><p id="lab-process-message" aria-live="polite">正在读取进程状态…</p></div><div class="controls"><a class="button small" href="#lab">进入实验室 ↗</a><button id="lab-start" class="button primary" disabled>启动 Lab</button><button id="lab-stop" class="button" disabled>停止 Lab</button><button id="lab-logs" class="button" aria-expanded="false" aria-controls="lab-process-log">查看日志</button></div></div><div id="lab-process-error" class="notice" hidden></div><pre id="lab-process-log" hidden></pre></div></article><div id="project-probe-cards" class="service-probes"></div></div></article><dialog id="service-dialog" class="service-dialog" aria-labelledby="service-dialog-title"><div class="service-dialog-header"><div><span class="eyebrow">服务管理</span><h2 id="service-dialog-title">服务详情</h2></div><button id="service-dialog-close" class="button quiet" aria-label="关闭服务详情">关闭 ✕</button></div><div id="service-dialog-body"></div></dialog>
+        <article class="panel"><div class="panel-heading"><div><h2>全部项目 <span id="catalog-count" class="muted"></span></h2><p>项目模块与依赖关系</p></div><div class="controls"><select id="catalog-filter" aria-label="项目范围"><option value="all">全部项目</option><option value="started" selected>已启动</option><option value="disabled">未启用 Demo</option></select><input id="catalog-search" type="search" placeholder="搜索项目或 starter" aria-label="搜索项目或 starter"></div></div><div id="catalog-warning" class="notice" hidden></div><div id="project-catalog" class="table-wrap"><div class="empty">正在读取项目目录…</div></div><div class="table-footer">依赖目录随控制台构建更新；引入 starter 不代表对应功能已在运行时启用。</div></article>
+        <article class="panel"><div class="panel-heading"><div><h2>自动发现的 Kuma 项目</h2><p>按 Application 主类或仓库 JAR 识别运行进程，并关联实际监听端口</p></div><span class="chip">本机进程</span></div><div id="discovered-projects" class="table-wrap"></div></article><article class="panel"><div class="panel-heading"><h2>本机 Java / Node / Python 进程</h2><span class="muted">含 IDE、Gradle 和应用进程</span></div><div id="runtime-processes" class="table-wrap"></div></article>
         </div>
         <div id="public-panels" role="tabpanel" aria-labelledby="service-panels-tab" hidden>
           <div class="panel browser-shell">
@@ -127,10 +181,11 @@
         </div>
       </section>
       <section class="page" id="lab" hidden>
-        <div class="anime-hero lab-hero"><div class="hero-copy"><span class="hero-kicker">EXPLORE / RUN / DISCOVER</span><h1>今天，想探索什么？</h1><p>从一个实验开始，理解代码背后的原理。</p><div class="hero-tags"><span>Lab 实验室</span><span>你的灵感，由这里出发</span></div></div><span class="hero-caption">与 Kuma 一起，点亮新的知识。</span></div>
+        <div class="lab-discovery-layout">
         <section class="panel lab-finder" aria-label="快速查找实验"><div class="finder-search-row"><div class="lab-search-wrap"><span aria-hidden="true">⌕</span><input id="lab-search" type="search" placeholder="试试 Redis 写入、Socket、事务、JDK 25…" aria-label="搜索实验"><button id="lab-search-clear" class="button quiet small" hidden>清空</button></div><select id="lab-group-filter" aria-label="按技术分组筛选"><option value="">全部技术分组</option></select></div><div class="finder-bottom"><div class="finder-tabs" role="group" aria-label="实验范围"><button data-lab-scope="all" class="active" aria-pressed="true">全部</button><button data-lab-scope="api" aria-pressed="false">接口实验</button><button data-lab-scope="learning" aria-pressed="false">终端实验</button><button data-lab-scope="favorites" aria-pressed="false">☆ 收藏</button><button data-lab-scope="recent" aria-pressed="false">最近访问</button></div><span id="lab-finder-count" class="muted" role="status"></span></div><div id="lab-topic-shortcuts" class="topic-shortcuts" aria-label="热门知识点"></div><div class="quick-heading"><h3 id="lab-quick-title">快速开始</h3><button id="lab-reset-filters" class="button quiet small" hidden>重置筛选</button></div><div id="lab-quick-results" class="lab-quick-grid"></div></section>
         <div class="lab-overview" aria-label="实验概览"><div class="lab-overview-card"><span>全部实验<small>按知识点浏览与搜索</small></span><strong id="lab-total-count">—</strong></div><div class="lab-overview-card"><span>接口实验<small>启动服务后发送请求</small></span><strong id="lab-api-count">—</strong></div><div class="lab-overview-card"><span>终端实验<small>阅读教程并在终端运行</small></span><strong id="lab-learning-count">—</strong></div></div>
-        <div class="lab-toolbar"><div><h2>实验工作台</h2><p id="lab-discovery-status" class="muted" role="status" aria-live="polite">正在加载实验目录…</p></div><button id="discover-lab" class="button" title="从运行中的 Lab 同步 OpenAPI 接口，保留终端实验和已有请求参数">同步接口</button></div>
+        </div>
+        <div class="lab-toolbar workspace-view-heading"><div><h2>实验工作台</h2><p id="lab-discovery-status" class="muted" role="status" aria-live="polite">正在加载实验目录…</p></div><button id="discover-lab" class="button" title="从运行中的 Lab 同步 OpenAPI 接口，保留终端实验和已有请求参数">同步接口</button></div>
         <div class="lab-layout"><aside class="panel lab-catalog compact"><div class="panel-heading"><h2>实验目录 <span id="lab-catalog-count" class="count"></span></h2><div class="catalog-actions"><button id="toggle-lab-catalog" class="button small" aria-expanded="false" aria-controls="lab-presets">浏览目录</button></div></div><div id="lab-presets" hidden></div></aside>
         <div class="lab-main"><div id="lab-api-workspace"><article class="panel"><div class="panel-heading"><div><h2 id="lab-request-title">Kafka · 查看状态</h2><p>选择实验，检查参数后发送请求</p></div></div><div class="request-url"><select id="lab-method" aria-label="HTTP 方法"><option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option><option>PATCH</option></select><input id="lab-path" value="/lab/kafka/status" aria-label="接口相对路径"><button id="lab-send" class="button primary">发送请求</button></div><label class="field-label" for="lab-auth">Authorization <span>可选 · 仅用于本次请求，不保存</span></label><input id="lab-auth" type="password" placeholder="Bearer …" autocomplete="off"><label class="field-label" for="lab-body">请求正文 <span>JSON</span></label><textarea id="lab-body" spellcheck="false" placeholder="GET 请求可以留空" aria-label="JSON 请求正文"></textarea><div id="lab-request-error" class="notice" hidden></div></article>
         <article class="panel response-panel"><div class="panel-heading"><div><h2>响应结果</h2><p id="lab-response-meta">尚未发送请求</p></div><div class="controls"><select id="response-view" aria-label="响应展示方式"><option value="multiline">自动换行预览</option><option value="json">JSON 格式</option></select><button id="copy-response" class="button small">复制原始响应</button></div></div><pre id="lab-response" class="response-code">// 实验响应将显示在这里</pre></article>
@@ -140,9 +195,13 @@
 
       <section class="page" id="settings" hidden>
         <div class="page-heading"><div><h1>Console 配置</h1><p>管理控制台的外观、启动方式与个人偏好。</p></div></div>
+        <div class="console-settings-layout">
         <article class="panel console-preferences"><div class="panel-heading"><div><h2>外观与体验</h2><p>设置保存在当前客户端，修改后立即生效。</p></div></div><div class="console-setting-row"><div><label for="console-theme">界面主题</label><p>选择适合当前环境的显示模式。</p></div><select id="console-theme"><option value="dark">深色模式</option><option value="light">浅色模式</option></select></div><div class="console-setting-row"><div><label for="console-welcome">启动欢迎动画</label><p>浏览器首次打开时播放；桌面启动页继续展示服务准备状态。</p></div><input id="console-welcome" type="checkbox" role="switch"></div><div class="console-setting-row"><div><strong>预览启动动画</strong><p>随时重播欢迎画面。</p></div><button id="console-preview-intro" class="button">播放动画</button></div></article>
+        <div class="console-settings-client">
         <div id="console-desktop-settings"><article id="console-desktop-hint" class="panel"><div class="panel-heading"><div><h2>桌面启动</h2><p>开机自动启动设置可在 Windows 桌面版中使用。</p></div></div></article></div>
         <article class="panel"><div class="panel-heading"><div><h2>当前控制台</h2><p>当前客户端的运行信息。</p></div></div><dl class="console-info"><div><dt>运行方式</dt><dd id="console-client-mode">浏览器</dd></div><div><dt>访问地址</dt><dd id="console-client-address"></dd></div></dl></article>
+        </div>
+        </div>
         <p id="console-settings-status" class="muted" role="status" aria-live="polite"></p>
       </section>
     </main><footer><span>Kuma Console <i>·</i> 本机控制台</span><span id="footer-status">本机 2s / 项目 10s / 集群与服务器 15s</span></footer>

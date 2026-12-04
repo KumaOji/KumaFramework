@@ -87,7 +87,7 @@ async function serve(request,response){
     const delay=`(()=>{const decode=Image.prototype.decode;let release;const pending=new Promise(resolve=>{release=resolve;});Image.prototype.decode=function(){return decode.call(this).then(()=>this.src.endsWith('/cluster.png')?pending:undefined);};window.__releaseClusterArtwork=()=>{Image.prototype.decode=decode;release();};})();\n`;
     content=Buffer.concat([Buffer.from(delay),content]);
   }
-  const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.md':'text/plain','.png':'image/png','.svg':'image/svg+xml'};
+  const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.md':'text/plain','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp'};
   response.writeHead(200,{'Content-Type':(types[path.extname(target)]||'application/octet-stream')+'; charset=utf-8'});
   response.end(content);
 }
@@ -131,16 +131,22 @@ app.whenReady().then(async()=>{
   await paint();
   await fs.writeFile(path.join(output,'kuma-titlebar.png'),(await window.webContents.capturePage()).toPNG());
   await evaluate(`document.body.classList.remove('desktop');document.getElementById('desktop-bar').hidden=true;`);
-  await waitFor(`document.querySelectorAll('.workspace-hero-art').length===5 && Array.from(document.querySelectorAll('.workspace-hero-art')).every(img=>img.complete&&img.naturalWidth>0)`);
-  assert.equal(await evaluate(`new Set(Array.from(document.querySelectorAll('.workspace-hero-art')).map(img=>img.src)).size`),5);
+  const heroImages='.workspace-hero-art,.observatory-yuna';
+  await waitFor(`document.querySelectorAll('${heroImages}').length===5 && Array.from(document.querySelectorAll('${heroImages}')).every(img=>img.complete&&img.naturalWidth>0)`);
+  assert.equal(await evaluate(`new Set(Array.from(document.querySelectorAll('${heroImages}')).map(img=>img.src)).size`),5);
   assert.ok(await evaluate(`document.getElementById('overview').contains(document.getElementById('network')) && document.querySelector('#settings .workspace-hero-art').getAttribute('src').endsWith('/settings-v1.png')`));
   assert.equal(await evaluate(`document.querySelectorAll('#workspace-navigation > a .workspace-nav-art img').length`),4);
   await evaluate(`location.hash='overview';navigate();document.getElementById('overview-system-tab').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));`);
   await waitFor(`state.page==='overview' && state.overviewTab==='network' && !document.getElementById('network').hidden`);
   assert.ok(await evaluate(`document.getElementById('overview-system').hidden && !document.querySelector('nav [data-page=network]') && document.querySelector('nav [data-page=overview]').getAttribute('aria-current')==='page'`));
-  await waitFor(`document.querySelector('#overview .workspace-hero-art').src.endsWith('/network-v1.png')`);
+  assert.ok(await evaluate(`document.querySelector('#overview .observatory-yuna').naturalWidth>0`));
   await evaluate(`document.getElementById('overview-network-tab').dispatchEvent(new KeyboardEvent('keydown',{key:'Home',bubbles:true}));`);
   await waitFor(`state.overviewTab==='system' && !document.getElementById('overview-system').hidden && document.getElementById('network').hidden`);
+  for(const destination of ['server','projects','lab']){
+    await evaluate(`document.querySelector('.overview-destination[href="#${destination}"]').click()`);
+    await waitFor(`state.page==='${destination}' && !document.getElementById('${destination}').hidden`);
+    await evaluate(`location.hash='overview';navigate();`);
+  }
   await evaluate(`location.hash='lab';navigate();`);
   assert.ok(await evaluate(`!document.getElementById('open-lab-finder') && !document.querySelector('nav [data-page="cluster"]') && !document.querySelector('nav [data-page="components"]') && !document.querySelector('nav [data-page="blog"]') && document.querySelectorAll('#workspace-navigation > a[data-page]').length===4`));
   await evaluate(`window.__sidebarBefore=document.querySelector('.sidebar').getBoundingClientRect().width;window.__contentBefore=document.querySelector('.workspace').getBoundingClientRect().x;document.getElementById('workspace-toggle').click();`);
@@ -174,12 +180,12 @@ app.whenReady().then(async()=>{
   await waitFor(`state.infrastructureTab==='wsl'`);
   await evaluate(`new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`);
   assert.equal(await evaluate('window.scrollY'),await evaluate('window.__tabScrollY'),'switching environment tabs must preserve scroll position');
-  assert.ok(await evaluate(`(()=>{const img=document.querySelector('#server .workspace-hero-art');return img.complete&&img.naturalWidth>0&&img.src.endsWith('/server.png');})()`),'keep decoded artwork visible while the next image is loading');
+  assert.ok(await evaluate(`(()=>{const img=document.querySelector('#server .workspace-hero-art');return img.complete&&img.naturalWidth>0&&img.src.endsWith('/server-observatory.webp');})()`),'keep decoded artwork visible while the next image is loading');
   await evaluate(`document.getElementById('infrastructure-remote-tab').click();`);
   await waitFor(`state.infrastructureTab==='remote'`);
   await evaluate('window.__releaseClusterArtwork()');
   await evaluate(`(async()=>{const image=new Image();image.src='/assets/yuna/cluster.png';await image.decode();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));})()`);
-  assert.ok(await evaluate(`document.querySelector('#server .workspace-hero-art').src.endsWith('/server.png')`),'late image decoding must not replace artwork after switching back');
+  assert.ok(await evaluate(`document.querySelector('#server .workspace-hero-art').src.endsWith('/server-observatory.webp')`),'late image decoding must not replace artwork after switching back');
   await evaluate(`document.getElementById('infrastructure-wsl-tab').click();`);
   await waitFor(`(()=>{const img=document.querySelector('#server .workspace-hero-art');return img.complete&&img.naturalWidth>0&&img.src.endsWith('/cluster.png');})()`);
   await evaluate('history.back()');
@@ -518,6 +524,8 @@ app.whenReady().then(async()=>{
     assert.ok(await evaluate(`document.documentElement.scrollWidth<=window.innerWidth`),page+' desktop overflow');
     await fs.writeFile(path.join(output,'yuna-'+page+'-dark.png'),(await window.webContents.capturePage()).toPNG());
   }
+  await evaluate(`location.hash='overview';navigate();setTheme('light');window.scrollTo(0,0);`);await paint();
+  await fs.writeFile(path.join(output,'yuna-overview-light.png'),(await window.webContents.capturePage()).toPNG());
   await evaluate(`location.hash='lab';navigate();setTheme('light');`);await paint();
   await fs.writeFile(path.join(output,'yuna-lab-light.png'),(await window.webContents.capturePage()).toPNG());
   window.setSize(480,900);await waitFor('window.innerWidth<=480');
@@ -525,6 +533,8 @@ app.whenReady().then(async()=>{
     await evaluate(`location.hash=${JSON.stringify(page)};navigate();`);await paint();
     assert.ok(await evaluate('document.documentElement.scrollWidth<=window.innerWidth'),page+' mobile overflow');
   }
+  await evaluate(`location.hash='overview';navigate();window.scrollTo(0,0);`);await paint();
+  await fs.writeFile(path.join(output,'yuna-overview-mobile.png'),(await window.webContents.capturePage()).toPNG());
   await evaluate(`location.hash='lab';navigate();`);await paint();
   await fs.writeFile(path.join(output,'yuna-lab-mobile.png'),(await window.webContents.capturePage()).toPNG());
   window.setSize(1440,1000);
