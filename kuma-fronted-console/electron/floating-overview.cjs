@@ -1,14 +1,23 @@
 const {app,BrowserWindow,ipcMain,screen,Menu}=require('electron');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
+const {createServiceMaintenance,trimConsoleMemory}=require('./floating-maintenance.cjs');
 
-function createFloatingOverview({mainWindow,origin,isQuitting=()=>false}) {
+function createFloatingOverview({mainWindow,origin,isQuitting=()=>false,trimMemory=()=>trimConsoleMemory(app.getAppMetrics())}) {
   const page=pathToFileURL(path.join(__dirname,'floating-overview.html')).href;
-  const channels=['overview-float:expand','overview-float:restore','overview-float:host','overview-float:drag','overview-float:quit'];
+  const channels=['overview-float:expand','overview-float:restore','overview-float:host','overview-float:drag','overview-float:quit',
+    'overview-float:trim-memory','overview-float:services','overview-float:stop-services'];
+  const maintenance=createServiceMaintenance(origin);
+  const memorySupported=process.platform==='win32';
+  let trimming=false,stopping=false;
   let floating,loading,expanded=false,disposed=false,dragStart;
   function authorize(event) {
     if(!floating||event.sender!==floating.webContents||event.senderFrame!==floating.webContents.mainFrame||event.senderFrame.url!==page)
       throw Error('不允许此页面操作悬浮概览');
+  }
+  function authorizeMaintenance(event) {
+    authorize(event);
+    if(disposed||isQuitting()||!floating.isVisible()||!expanded)throw Error('请先展开悬浮球');
   }
   function clamp(bounds,point={x:bounds.x+42,y:bounds.y+42}) {
     const area=screen.getDisplayNearestPoint(point).workArea;
@@ -17,7 +26,7 @@ function createFloatingOverview({mainWindow,origin,isQuitting=()=>false}) {
       width:bounds.width,height:bounds.height};
   }
   function publish() {
-    if(floating&&!floating.isDestroyed())floating.webContents.send('overview-float:state',{visible:floating.isVisible(),expanded});
+    if(floating&&!floating.isDestroyed())floating.webContents.send('overview-float:state',{visible:floating.isVisible(),expanded,memorySupported});
   }
   function expand(value) {
     if(!floating||floating.isDestroyed())return;
@@ -100,6 +109,22 @@ function createFloatingOverview({mainWindow,origin,isQuitting=()=>false}) {
     dragStart.bounds.y+=bounded.y-desired.y;
   });
   ipcMain.handle(channels[4],event=>{authorize(event);app.quit();});
+  ipcMain.handle(channels[5],async event=>{
+    authorizeMaintenance(event);
+    if(!memorySupported)throw Error('内存整理目前支持 Windows 桌面版');
+    if(trimming)throw Error('正在整理内存');
+    trimming=true;
+    try{return await trimMemory();}
+    finally{trimming=false;}
+  });
+  ipcMain.handle(channels[6],event=>{authorizeMaintenance(event);return maintenance.list();});
+  ipcMain.handle(channels[7],async(event,ids)=>{
+    authorizeMaintenance(event);
+    if(stopping)throw Error('正在停止服务');
+    stopping=true;
+    try{return await maintenance.stop(ids);}
+    finally{stopping=false;}
+  });
   function fit(){if(floating&&!floating.isDestroyed())floating.setBounds(clamp(floating.getBounds()));}
   function dispose() {
     disposed=true;channels.forEach(channel=>ipcMain.removeHandler(channel));

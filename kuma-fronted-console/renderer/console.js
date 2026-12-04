@@ -449,6 +449,22 @@ $('discover-lab').onclick=async()=>{
   }catch(e){status.dataset.state='error';status.textContent='同步失败：'+e.message+'。请确认 Lab 已启动；内置实验仍可浏览。';}
   finally{button.disabled=false;button.textContent='同步接口';button.removeAttribute('aria-busy');}
 };
-async function refresh(){if(state.busy)return;state.busy=true;$('refresh').disabled=true;const keys=['host','cluster','projects','remote'];if(!state.networkAt||Date.now()-state.networkAt>30000){keys.push('network');state.networkAt=Date.now();}if(!state.runningAt||Date.now()-state.runningAt>10000){keys.push('running');state.runningAt=Date.now();}const results=await Promise.allSettled(keys.map(async key=>{state[key]=await api(key==='running'?'/api/projects/running':key==='network'?'/api/host/network':'/api/'+key);delete state.errors[key];}));results.forEach((r,i)=>{if(r.status==='rejected')state.errors[keys[i]]=r.reason.message;});renderHost();renderNetwork();renderCluster();renderProjects();renderServer();const failed=Object.keys(state.errors).length;$('connection').innerHTML=`<i class="live-dot" style="${failed?'background:var(--amber)':''}"></i>${failed?'部分连接异常':'本机已连接'}`;state.busy=false;$('refresh').disabled=false;}
-$('refresh').onclick=refresh;$('pause').onclick=()=>{state.paused=!state.paused;$('pause').textContent=state.paused?'恢复刷新':'暂停刷新';$('footer-status').textContent=state.paused?'面板刷新已暂停 · 后台仍在采样':'本机 2s / 项目 10s / 集群与服务器 15s';};
+async function refresh(){if(state.busy)return;state.busy=true;$('refresh').disabled=true;const keys=['host','cluster','projects','remote'];if(!state.networkAt||Date.now()-state.networkAt>30000){keys.push('network');state.networkAt=Date.now();}if(!state.runningAt||Date.now()-state.runningAt>10000){keys.push('running');state.runningAt=Date.now();}const results=await Promise.allSettled(keys.map(async key=>{state[key]=await api(key==='running'?'/api/projects/running':key==='network'?'/api/host/network':'/api/'+key);delete state.errors[key];}));results.forEach((r,i)=>{if(r.status==='rejected')state.errors[keys[i]]=r.reason.message;});renderHost();renderNetwork();renderCluster();renderProjects();renderServer();
+  const connectionState=state.errors.host?'offline':Object.keys(state.errors).length?'degraded':'connected';
+  const connection=$('connection');
+  if(connection.dataset.state!==connectionState){
+    connection.dataset.state=connectionState;
+    $('connection-text').textContent={offline:'本机连接异常',degraded:'部分连接异常',connected:'本机已连接'}[connectionState];
+  }
+  state.busy=false;$('refresh').disabled=false;
+}
+$('refresh').onclick=refresh;
+$('pause').onclick=()=>{
+  state.paused=!state.paused;
+  const button=$('pause');
+  button.dataset.paused=String(state.paused);
+  button.textContent=state.paused?'恢复刷新':'暂停刷新';
+  $('footer-status').textContent=state.paused?'面板刷新已暂停 · 后台仍在采样':'本机 2s / 项目 10s / 集群与服务器 15s';
+  if(!state.paused)refresh();
+};
 setInterval(()=>{$('clock').textContent=new Date().toLocaleString('zh-CN',{hour12:false});},1000);setInterval(()=>{if(!state.paused&&!document.hidden)refresh();},2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!state.paused)refresh();});refresh();

@@ -9,11 +9,34 @@ const output=path.resolve(__dirname,'../build/floating-overview-smoke');
 app.setPath('userData',path.join(output,'profile'));
 app.commandLine.appendSwitch('disable-gpu');
 let main,server,fail=false,requests=0;
+let memoryTrims=0,labState='RUNNING';
+const stoppedServices=[];
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function until(check,message){for(let i=0;i<100;i++){if(await check())return;await pause(40);}throw Error(message);}
 app.whenReady().then(async()=>{
   await fs.mkdir(output,{recursive:true});
   server=http.createServer((request,response)=>{
+    const serviceStates={
+      '/api/lab/process':{state:labState,canStop:labState==='RUNNING'},
+      '/api/blog/process':{state:'RUNNING',canStop:true},
+      '/api/blog/backend':{state:'STOPPED',canStop:false},
+      '/api/ai/status':{state:'EXTERNAL',canStop:false},
+      '/api/components':{uaa:{state:'RUNNING',canStop:false},gateway:{state:'EXTERNAL',canStop:true}},
+    };
+    if(Object.hasOwn(serviceStates,request.url)){
+      response.setHeader('Content-Type','application/json');
+      response.end(JSON.stringify(serviceStates[request.url]));
+      if(request.url==='/api/lab/process'&&labState==='STOPPING')labState='STOPPED';
+      return;
+    }
+    if(request.url==='/api/lab/process/stop'){
+      assert.equal(request.method,'POST');
+      stoppedServices.push('lab');
+      labState='STOPPING';
+      response.setHeader('Content-Type','application/json');
+      response.end(JSON.stringify({state:labState}));
+      return;
+    }
     assert.equal(request.url,'/api/host');requests++;
     if(fail){response.writeHead(503);response.end();return;}
     response.setHeader('Content-Type','application/json');
@@ -26,7 +49,8 @@ app.whenReady().then(async()=>{
   main=new BrowserWindow({width:1060,height:720,show:false,webPreferences:{
     preload:path.resolve(__dirname,'../electron/floating-preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true}});
   await main.loadURL('data:text/html,<h1>Console test window</h1>');
-  const control=createFloatingOverview({mainWindow:main,origin:`http://127.0.0.1:${server.address().port}`});
+  const control=createFloatingOverview({mainWindow:main,origin:`http://127.0.0.1:${server.address().port}`,
+    trimMemory:async()=>{memoryTrims++;return {trimmed:3,total:4};}});
   main.show();main.minimize();
   await until(()=>control.getWindow()?.isVisible(),'Minimize did not show the orb');
   const floating=control.getWindow(),evaluate=source=>floating.webContents.executeJavaScript(source);
@@ -38,6 +62,8 @@ app.whenReady().then(async()=>{
   assert.equal(await evaluate('document.getElementById("overview").hidden'),true);
   await assert.rejects(main.webContents.executeJavaScript('window.kumaOverview.expand(true)'),/不允许此页面/);
   await assert.rejects(main.webContents.executeJavaScript('window.kumaOverview.quit()'),/不允许此页面/);
+  await assert.rejects(main.webContents.executeJavaScript('window.kumaOverview.trimMemory()'),/不允许此页面/);
+  await assert.rejects(evaluate('window.kumaOverview.services()'),/请先展开/);
   const sanitized=await evaluate('window.kumaOverview.host()');
   assert.equal(sanitized.processes,undefined);assert.equal(sanitized.hardware,undefined);
   // A drag uses OS screen coordinates, clamps to the monitor and must not open the card.
@@ -116,6 +142,25 @@ app.whenReady().then(async()=>{
   assert.ok(await evaluate('document.getElementById("overview").getBoundingClientRect().bottom<innerHeight'),'Panel is clipped');
   await pause(200);
   await fs.writeFile(path.join(output,'expanded.png'),(await floating.webContents.capturePage()).toPNG());
+  assert.equal(memoryTrims,0,'Expanding the orb must not trim memory');
+  assert.deepEqual(stoppedServices,[],'Expanding the orb must not stop services');
+  if(process.platform==='win32'){
+    await evaluate('document.getElementById("trim-memory").click()');
+    await until(()=>evaluate('document.getElementById("memory-feedback").textContent.includes("3/4")'),'Memory trim outcome not shown');
+    assert.equal(memoryTrims,1);
+  }else assert.equal(await evaluate('document.getElementById("trim-memory").disabled'),true);
+  await evaluate('document.getElementById("show-services").click()');
+  await until(()=>evaluate('document.querySelectorAll("#services-list input").length===2'),'Stoppable services not shown');
+  assert.equal(await evaluate('document.getElementById("stop-services").disabled'),true,'Services must not be selected by default');
+  await assert.rejects(evaluate('window.kumaOverview.stopServices(["explorer"])'),/请选择有效/);
+  await evaluate('document.querySelector("#services-list input[value=lab]").click()');
+  await fs.writeFile(path.join(output,'maintenance.png'),(await floating.webContents.capturePage()).toPNG());
+  await evaluate('document.getElementById("stop-services").click()');
+  await until(()=>evaluate('document.getElementById("services-feedback").textContent.includes("Lab 实验室已停止")'),'Stop result not shown');
+  await until(()=>evaluate('document.querySelectorAll("#services-list input").length===1'),'Stopped service was not removed from the list');
+  assert.deepEqual(stoppedServices,['lab']);
+  assert.equal(await evaluate('document.querySelector("#services-list input").value'),'blog');
+  await evaluate('document.getElementById("show-services").click()');
   const expandedBounds=floating.getBounds();
   cursor={x:expandedBounds.x+42,y:expandedBounds.y+42};
   screen.getCursorScreenPoint=()=>cursor;

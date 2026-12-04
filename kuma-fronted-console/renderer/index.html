@@ -30,6 +30,7 @@
   <script src="/dsh-service.js" defer></script>
   <script src="/public-panels.js" defer></script>
   <script src="/service-dialog.js" defer></script>
+  <script src="/workspace-jump.js" defer></script>
 </head>
 <body>
   <div id="desktop-bar" hidden><span class="desktop-app-mark" aria-hidden="true"><img src="/assets/kuma-console.png" alt="" width="18" height="18"></span><span>Kuma Console</span><span class="desktop-caption">本机控制台</span></div>
@@ -47,7 +48,19 @@
   </aside>
   <button id="sidebar-backdrop" class="sidebar-backdrop" aria-label="收起左侧导航" hidden></button>
   <div class="workspace">
-    <header><div class="breadcrumb">工作空间 <span>/</span> <strong id="page-title">本机概览</strong></div><div class="header-right"><span id="clock"></span><button id="theme-toggle" class="button quiet" aria-label="切换深浅主题" title="切换深浅主题">深色模式</button><button id="pause" class="button quiet">暂停刷新</button><button id="refresh" class="button">↻ 刷新</button><span id="connection" class="connection"><i class="live-dot"></i>连接中</span></div></header>
+    <header>
+      <div class="breadcrumb"><span class="breadcrumb-prefix">工作空间 /</span> <strong id="page-title">本机概览</strong></div>
+      <div class="header-right">
+        <span id="clock"></span>
+        <button id="open-workspace-jump" class="button workspace-jump-trigger" aria-label="快速跳转" aria-haspopup="dialog" aria-controls="workspace-jump" aria-keyshortcuts="Control+K Meta+K" title="快速跳转（Ctrl+K）">
+          <span class="workspace-search-icon" aria-hidden="true"></span><span class="workspace-jump-label">快速跳转</span> <kbd aria-hidden="true">Ctrl K</kbd>
+        </button>
+        <button id="theme-toggle" class="button quiet" aria-label="切换深浅主题" title="切换深浅主题">深色模式</button>
+        <button id="pause" class="button quiet">暂停刷新</button>
+        <button id="refresh" class="button primary">↻ 刷新</button>
+      </div>
+      <span id="connection" class="connection" role="status" data-state="connecting"><i class="live-dot" aria-hidden="true"></i><span id="connection-text">连接中</span></span>
+    </header>
     <main>
       <section class="page" id="overview">
         <div class="observatory">
@@ -207,5 +220,27 @@
     </main><footer><span>Kuma Console <i>·</i> 本机控制台</span><span id="footer-status">本机 2s / 项目 10s / 集群与服务器 15s</span></footer>
   </div>
   <div id="drawer-backdrop" class="drawer-backdrop" hidden></div><aside id="resource-drawer" class="drawer" hidden><div class="panel-heading"><div><span id="drawer-kind" class="eyebrow"></span><h2 id="drawer-title"></h2></div><button id="close-drawer" class="button" aria-label="关闭资源详情">✕</button></div><div id="drawer-tools" class="controls"></div><div id="drawer-content" class="code-content"></div></aside>
+  <dialog id="workspace-jump" aria-labelledby="workspace-jump-title">
+    <div class="workspace-jump-heading">
+      <h2 id="workspace-jump-title">快速跳转</h2>
+      <form method="dialog"><button class="button quiet small">关闭</button></form>
+    </div>
+    <label class="workspace-jump-search">
+      <span class="workspace-search-icon" aria-hidden="true"></span>
+      <input id="workspace-jump-query" type="search" placeholder="搜索工作空间或页签" aria-label="搜索工作空间或页签" autocomplete="off" autofocus>
+    </label>
+    <ul id="workspace-jump-results">
+      <li><a href="#overview" data-keywords="系统 概览 cpu 内存 进程">本机概览</a></li>
+      <li><a href="#overview/network" data-keywords="网络 网卡 DNS 连通性">本机网络</a></li>
+      <li><a href="#overview/router" data-keywords="网络 路由 网关">本机路由器</a></li>
+      <li><a href="#server" data-keywords="远程 主机 SSH 集群">远程服务器</a></li>
+      <li><a href="#server/wsl" data-keywords="本机 Linux Kubernetes 集群">WSL / k3s</a></li>
+      <li><a href="#projects" data-keywords="服务 组件 Blog UAA Gateway">项目与组件</a></li>
+      <li><a href="#projects/panels" data-keywords="公共面板 书签 Grafana 地址">本机与 WSL 地址</a></li>
+      <li><a href="#lab" data-keywords="接口 实验 教程 请求 学习">Lab 实验室</a></li>
+      <li><a href="#settings" data-keywords="设置 主题 启动 偏好">Console 配置</a></li>
+    </ul>
+    <p id="workspace-jump-empty" class="muted" role="status" hidden>没有匹配的页面</p>
+  </dialog>
 </body>
 </html>

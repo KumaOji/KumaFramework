@@ -1,6 +1,7 @@
 const bridge=window.kumaOverview;
 const $=id=>document.getElementById(id);
 let visible=false,expanded=false,busy=false,timer,revision=0,drag,moved=false;
+let memorySupported=false,trimming=false,loadingServices=false,stoppingServices=false;
 const bytes=value=>{if(!Number.isFinite(value))return '—';const units=['B','KiB','MiB','GiB','TiB'];let i=0;while(value>=1024&&i<units.length-1){value/=1024;i++;}return `${value.toFixed(i?1:0)} ${units[i]}`;};
 const percent=value=>Number.isFinite(value)?`${Math.max(0,Math.min(100,value)).toFixed(1)}%`:'—';
 function render(h){
@@ -37,12 +38,101 @@ async function refresh(){
   finally{busy=false;if(visible&&current!==revision)refresh();}
 }
 bridge.onState(state=>{
-  const wasVisible=visible;visible=state.visible;expanded=state.expanded;
+  const wasVisible=visible,wasExpanded=expanded;visible=state.visible;expanded=state.expanded;
+  memorySupported=state.memorySupported;
+  $('trim-memory').disabled=!memorySupported||trimming;
+  if(!memorySupported)$('trim-memory').title='内存整理目前支持 Windows 桌面版';
+  if(wasExpanded&&!expanded)showServices(false);
   $('overview').hidden=!expanded;$('orb').setAttribute('aria-expanded',String(expanded));
   clearInterval(timer);
   if(visible){if(!wasVisible)revision++;refresh();timer=setInterval(refresh,2000);}
   else{revision++;drag=null;}
 });
+
+function updateServiceControls(){
+  const locked=loadingServices||stoppingServices;
+  const checkboxes=[...$('services-list').querySelectorAll('input')];
+  $('refresh-services').disabled=locked;
+  $('stop-services').disabled=locked||!checkboxes.some(input=>input.checked);
+  checkboxes.forEach(input=>{input.disabled=locked;});
+}
+
+async function loadServices(){
+  if(loadingServices)return;
+  loadingServices=true;
+  updateServiceControls();
+  $('services-list-status').textContent='正在读取服务…';
+  try{
+    const {services,unavailable}=await bridge.services();
+    const rows=services.map(({id,label})=>{
+      const row=document.createElement('li');
+      const wrapper=document.createElement('label');
+      const checkbox=document.createElement('input');
+      checkbox.type='checkbox';
+      checkbox.value=id;
+      wrapper.append(checkbox,label);
+      row.append(wrapper);
+      return row;
+    });
+    $('services-list').replaceChildren(...rows);
+    $('services-list-status').textContent=services.length
+      ? unavailable?'部分服务状态暂时无法读取。':'勾选需要停止的服务。'
+      : unavailable?'暂未读取到可停止的服务，可刷新重试。':'目前没有可停止的服务。';
+  }catch{
+    $('services-list').replaceChildren();
+    $('services-list-status').textContent='暂时无法读取服务，请重试。';
+  }finally{
+    loadingServices=false;
+    updateServiceControls();
+  }
+}
+
+function showServices(show){
+  $('services-pane').hidden=!show;
+  $('overview-metrics').hidden=show;
+  $('show-services').setAttribute('aria-expanded',String(show));
+  $('show-services').textContent=show?'返回概览':'关闭服务';
+  if(show&&!stoppingServices)void loadServices();
+}
+
+$('trim-memory').onclick=async()=>{
+  if(trimming||!memorySupported)return;
+  trimming=true;
+  $('trim-memory').disabled=true;
+  $('memory-feedback').textContent='正在整理 Console 工作集…';
+  try{
+    const {trimmed,total}=await bridge.trimMemory();
+    $('memory-feedback').textContent=`已整理 ${trimmed}/${total} 个 Console 进程的工作集。`;
+    refresh();
+  }catch{
+    $('memory-feedback').textContent='暂时无法整理 Console 内存，请重试。';
+  }finally{
+    trimming=false;
+    $('trim-memory').disabled=!memorySupported;
+  }
+};
+$('show-services').onclick=()=>showServices($('services-pane').hidden);
+$('refresh-services').onclick=()=>void loadServices();
+$('services-list').onchange=updateServiceControls;
+$('stop-services').onclick=async()=>{
+  const selected=[...$('services-list').querySelectorAll('input:checked')].map(input=>input.value);
+  if(loadingServices||stoppingServices||!selected.length)return;
+  stoppingServices=true;
+  updateServiceControls();
+  $('services-feedback').textContent=`正在停止 ${selected.length} 项服务…`;
+  try{
+    const results=await bridge.stopServices(selected);
+    const states={stopped:'已停止',pending:'仍在停止',failed:'停止失败',unavailable:'当前不可停止'};
+    $('services-feedback').textContent=results.map(({label,state})=>`${label}${states[state]}`).join('；');
+  }catch{
+    $('services-feedback').textContent='无法停止所选服务，请刷新列表后重试。';
+  }finally{
+    if(!$('services-pane').hidden)await loadServices();
+    stoppingServices=false;
+    updateServiceControls();
+  }
+};
+
 const safely=promise=>promise.catch(()=>{});
 $('orb').addEventListener('pointerdown',event=>{
   if(event.button!==0)return;drag={x:event.screenX,y:event.screenY};moved=false;

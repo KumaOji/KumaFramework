@@ -9,12 +9,18 @@
   <script src="floating-overview.js" defer></script>
 </head>
 <body>
-  <button id="orb" aria-label="展开本机概览，可拖动调整位置，右键退出 Console" aria-expanded="false" aria-controls="overview" title="点击查看本机概览 · 拖动调整位置 · 右键退出 Console">
+  <button id="orb" aria-label="展开本机概览和快捷操作，可拖动调整位置" aria-expanded="false" aria-controls="overview" title="单击打开概览和快捷操作 · 拖动调整位置">
     <span class="orb-portrait"></span><span id="orb-value">Kuma</span>
   </button>
   <section id="overview" hidden aria-label="本机概览">
-    <div class="heading"><div><span class="eyebrow">KUMA / LIVE</span><h1>本机概览</h1></div><button id="collapse" class="icon-button" aria-label="收起本机概览" title="收起">×</button></div>
+    <div class="heading"><h1>本机概览</h1><button id="collapse" class="icon-button" aria-label="收起本机概览" title="收起">×</button></div>
     <p id="hostname">正在连接本机…</p>
+    <div class="quick-actions">
+      <button id="trim-memory" class="quick-button" title="整理 Console 进程的 Windows 内存工作集" disabled>整理内存</button>
+      <button id="show-services" class="quick-button" aria-expanded="false" aria-controls="services-pane">关闭服务</button>
+    </div>
+    <p id="memory-feedback" class="action-feedback" role="status"></p>
+    <div id="overview-metrics">
     <div class="metrics">
       <article><span>CPU 使用率</span><strong id="cpu">—</strong><small id="cores">等待采样</small><div class="track"><i id="cpu-track"></i></div></article>
       <article><span>物理内存</span><strong id="memory">—</strong><small id="memory-detail">等待采样</small><div class="track"><i id="memory-track"></i></div></article>
@@ -23,6 +29,17 @@
     </div>
     <div class="network"><span>↓ <b id="download">—</b></span><span>↑ <b id="upload">—</b></span></div>
     <p id="status" role="status">每 2 秒更新</p>
+    </div>
+    <section id="services-pane" aria-labelledby="services-title" hidden>
+      <div class="service-heading">
+        <h2 id="services-title">本机服务</h2>
+        <button id="refresh-services" class="quick-button">刷新列表</button>
+      </div>
+      <p id="services-list-status" class="action-feedback" role="status"></p>
+      <ul id="services-list"></ul>
+      <button id="stop-services" class="quick-button stop-button" disabled>停止所选服务</button>
+      <p id="services-feedback" class="action-feedback" role="status"></p>
+    </section>
     <button id="restore">打开 Kuma Console ↗</button>
   </section>
 </body>
