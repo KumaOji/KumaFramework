@@ -3,7 +3,7 @@ package com.kuma.cloud.reference.domain.enums;
 /** 只允许固定路由，不接受客户端输入任意数据源名或 search_path。 */
 public enum DataScope {
     MAIN("referenceMain", "main", "kuma_reference_main"),
-    MYSQL("referenceMysql", "mysql", "kuma_reference_mysql");
+    SANDBOX("referenceSandbox", "sandbox", "kuma_reference_sandbox");
 
     private final String dataSource;
     private final String tenant;

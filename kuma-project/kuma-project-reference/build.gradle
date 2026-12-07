@@ -54,7 +54,7 @@ tasks.withType(Test).configureEach {
 tasks.named('test') { useJUnitPlatform() }
 
 tasks.register('wslTest', Test) {
-    description = 'Verify real WSL PostgreSQL schema routing with the MySQL datasource available'
+    description = 'Verify both routes against dedicated WSL PostgreSQL test databases'
     group = 'verification'
     testClassesDirs = sourceSets.test.output.classesDirs
     classpath = sourceSets.test.runtimeClasspath

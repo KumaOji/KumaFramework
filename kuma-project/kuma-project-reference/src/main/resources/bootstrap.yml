@@ -18,3 +18,59 @@ spring:
         namespace: ${NACOS_NAMESPACE:base}
         group: DEFAULT_GROUP
         register-enabled: true
+
+reference:
+  security:
+    issuer-uri: ${REFERENCE_UAA_ISSUER_URI:}
+    jwk-set-uri: ${REFERENCE_UAA_JWK_SET_URI:}
+    audience: ${REFERENCE_UAA_AUDIENCE:reference}
+
+kuma:
+  boot:
+    audit-log:
+      enabled: true
+      async: false
+      max-content-length: 2000
+    core:
+      async:
+        enabled: true
+        virtual-threads: false
+        thread-name-prefix: reference-business-
+        core-pool-size: ${BUSINESS_THREADS_CORE:4}
+        max-pool-siz: ${BUSINESS_THREADS_MAX:8}
+        queue-capacity: ${BUSINESS_QUEUE_CAPACITY:100}
+        keep-alive-seconds: 60
+        allow-core-thread-time-out: true
+        rejection-policy: ABORT
+        wait-for-tasks-to-complete-on-shutdown: true
+        await-termination-seconds: 20
+        strict-early-shutdown: true
+        enable-servlet-async-context: false
+    web:
+      error:
+        handling:
+          enabled: true
+          default-error-code-strategy: RESULT_ENUM
+          search-super-class-hierarchy: true
+          http-statuses:
+            java.lang.IllegalArgumentException: BAD_REQUEST
+            org.springframework.dao.DataAccessException: SERVICE_UNAVAILABLE
+            org.springframework.core.task.TaskRejectedException: SERVICE_UNAVAILABLE
+          messages:
+            java.lang.IllegalArgumentException: 请求不符合业务约束
+            java.lang.Exception: 服务内部错误
+    data:
+      mybatis:
+        mybatis-plus:
+          interceptor:
+            pagination:
+              enabled: true
+              max-limit: 100
+              overflow: false
+            optimistic-locker:
+              enabled: true
+            multi-tenant:
+              enabled: true
+              multi-tenant-type: SCHEMA
+              tenant-database-prefix: kuma_reference
+              db-type: POSTGRE_SQL

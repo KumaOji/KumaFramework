@@ -17,7 +17,7 @@
 
 审计复用默认的 `Slf4jAuditLogStore`，输出到 `com.kuma.boot.auditlog.AUDIT`，经 Loki 保存。模板设置 `async: false`，在请求线程生成日志，保留请求与链路 MDC；Loki appender 自身批量发送。此示例不额外建立审计数据库表。
 
-默认操作人来自 `X-User-Id`、`X-User-Name`，仅用于匿名开发演示。接入认证后，通过自定义 `AuditOperatorProvider` 从可信认证上下文获取操作人。订单入参不录入审计，示例返回值会录入；新增业务需按数据敏感性选择 `recordParams`、`recordResult`。
+操作人由 `AuditOperatorProvider` 从认证上下文读取，订单操作使用 JWT 的 `sub`。匿名演示的操作人字段为空。订单入参不录入审计，示例返回值会录入；新增业务需按数据敏感性选择 `recordParams`、`recordResult`。
 
 ## 本机演示
 
@@ -40,7 +40,7 @@ python3 scripts/register-services-metrics-wsl.py "$(ip -4 route show default | a
 
 Loki 日志需要激活 `observability` profile；`no-loki` profile 可关闭远程日志。通过 `KUMA_LOKI_URL`、`REFERENCE_OTLP_ENDPOINT` 分别调整日志与链路接收地址，`KUMA_ENVIRONMENT` 设置环境标签。使用 Nacos 常规启动时，同步发布配置模板，并用 `KUMA_CONFIG_PROFILE=dev` 固定 Data ID 后再追加 `observability` profile，避免将多个 profile 拼进 Data ID。
 
-使用 [订单接口](README.md#接口) 分别创建和确认 MAIN、MYSQL 订单，生成审计、日志和指标。
+使用 [订单接口](README.md#接口) 分别创建和确认 MAIN、SANDBOX 订单，生成审计、日志和指标。按需在 Nacos 的 Actuator 暴露列表中添加 `prometheus`。认证模式下，抓取请求需携带具备 `reference:metrics:read` 权限的令牌。
 
 ## 链路追踪与日志上下文
 

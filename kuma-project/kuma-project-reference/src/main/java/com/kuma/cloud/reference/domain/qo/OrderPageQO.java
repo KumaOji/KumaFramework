@@ -3,10 +3,12 @@ package com.kuma.cloud.reference.domain.qo;
 import com.kuma.boot.common.model.request.PageQuery;
 import com.kuma.boot.web.validation.annotation.StringEnums;
 import com.kuma.cloud.reference.domain.enums.DataScope;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
 /** Framework pagination plus order-specific filters. */
 public class OrderPageQO extends PageQuery {
+    @NotNull
     private DataScope scope = DataScope.MAIN;
     @Pattern(regexp = "[A-Z0-9-]{1,64}")
     private String sku;

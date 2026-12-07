@@ -9,7 +9,7 @@
 ```text
 kuma-project-reference/
 ├── build.gradle
-├── sql/                          PostgreSQL/MySQL 建表与保留数据的升级脚本
+├── sql/                          PostgreSQL 建表与保留数据的升级脚本
 └── src/
     ├── main/
     │   ├── java/com/kuma/cloud/reference/
@@ -41,14 +41,14 @@ Controller 注入 Service 接口，使用 Jakarta Validation 校验 DTO/QO；Ser
 
 | 使用位置 | 框架注解 | 作用 |
 |---|---|---|
-| ReferenceApplication | `@KumaBootApplication(oauth2ResourceServer = false)` | 代替直接使用 `@SpringBootApplication`，复用上下文工具、Servlet 扫描和 AOP；本示例显式关闭 OAuth2 资源服务器 |
+| ReferenceApplication | `@KumaBootApplication(oauth2ResourceServer = false)` | 复用上下文工具、Servlet 扫描和 AOP，由项目的 `SecurityConfig` 配置 UAA 资源服务器 |
 | OrderController | `@BusinessApi` | 复用统一 `Result<T>` 返回体；仍配合 `@RestController` 和请求映射注解 |
 | OrderServiceImpl | `@Manager` | 复用框架基于 `@Service` 的组件注解，保留 Service 接口及实现分层 |
 | DataSourceConfiguration | `@EnableDynamicDataSource` | 统一导入动态数据源配置、`#last` 参数解析链和数据源路由组件 |
 | MyBatisConfiguration | `@EnableActualSql` | 启动时打印 `KUMA SQL LOG`，开发环境以 `TRACE` 记录 Mapper 方法、SQL 参数、耗时和行数 |
 | OrderPageQO.status | `@StringEnums` | 复用字段取值校验，允许 CREATED / CONFIRMED，未传值时不筛选状态 |
 
-`@KumaBootApplication` 默认仍启用 OAuth2，已有项目无需修改。reference 使用显式关闭选项，并由 SecurityConfig 声明匿名访问策略。`@EnableDynamicDataSource` 同时适用于 YAML/Nacos 配置来源；数据库配置来源仍受原有 enabled 配置控制。事务支持继续显式导入，不修改 `AutoConfiguration.imports`。
+`SecurityConfig` 配置 reference 自己的 JWT 验证和接口权限。`@EnableDynamicDataSource` 同时适用于 YAML/Nacos 配置来源；数据库配置来源仍受原有 enabled 配置控制。事务支持继续显式导入，不修改 `AutoConfiguration.imports`。
 
 框架尚无等价组合注解的 `@Configuration`、`@Bean`、请求映射和构造器参数 `@Qualifier` 继续使用 Spring 注解。通用必填、数值范围及格式约束继续使用 Jakarta Validation；框架注解按实际用途使用。
 
@@ -57,11 +57,11 @@ Controller 注入 Service 接口，使用 Jakarta Validation 校验 DTO/QO；Ser
 | 能力 | 实现与配置 |
 |---|---|
 | Nacos 配置和服务注册 | kuma-cloud-starter-alibaba、bootstrap.yml |
-| 多数据源 | PostgreSQL 的 referenceMain 池，以及 WSL MySQL 的 referenceMysql 池 |
+| 多数据源 | PostgreSQL 的 `referenceMain` 和 `referenceSandbox` 两个连接池 |
 | 动态数据源 | kuma-boot-starter-data-datasource，DataSourceExecutor、@DS 和 #last 参数解析 |
 | Schema 切换 | kuma-boot-starter-data-mybatis 的 SchemaInterceptor，SCHEMA 模式 |
 | Web MVC | kuma-boot-starter-web，MVC 配置、参数转换、异步执行、Trace MDC 和 HTTP 交换记录 |
-| 日志 | kuma-boot-starter-logger，统一 Logback 输出；Nacos 模板启用 reference DEBUG 日志以查看数据源/schema 路由 |
+| 日志 | kuma-boot-starter-logger，统一 Logback 输出 |
 | MyBatis / MyBatis-Plus | Kuma starter、单一 SqlSessionFactory、BaseMapperX 和条件构造器 |
 | Redis | kuma-boot-starter-cache-redis、Lettuce、已确认订单详情缓存与 Actuator 健康检查 |
 | 业务线程池 | kuma-boot-starter-core 的异步池、MDC/上下文传递、有界队列、拒绝策略和优雅关闭 |
@@ -70,11 +70,16 @@ Controller 注入 Service 接口，使用 Jakarta Validation 校验 DTO/QO；Ser
 | 业务与资源指标 | kuma-boot-starter-metrics，`@TimedMethod`、动态数据源连接池和业务线程池指标 |
 | 链路追踪 | Spring Boot 4 OpenTelemetry starter，经 WSL Collector 导出到 SkyWalking；可选 SkyWalking Java Agent |
 
-MAIN 对应 PostgreSQL 数据库 `kuma_reference` 中的 `kuma_reference_main` schema；MYSQL 对应独立 MySQL database `kuma_reference_mysql`。DataScope 白名单映射数据源名与目标 schema/database；框架的 DataSourceExecutor 使用 @DS 切换数据源并设置 TenantContextHolder，SchemaInterceptor 根据当前 JDBC 驱动选择 PostgreSQL 或 MySQL SQL parser，将 Mapper SQL 限定到目标 schema/database。数据库、schema 和表由部署流程预先创建，应用启动时不执行数据库初始化。上下文在调用结束或异常后恢复。
+| 数据范围 | PostgreSQL 连接池 | Schema |
+|---|---|---|
+| `MAIN` | `referenceMain` | `kuma_reference_main` |
+| `SANDBOX` | `referenceSandbox` | `kuma_reference_sandbox` |
+
+开发环境的两个连接池共用 PostgreSQL 数据库 `kuma_reference`，各用一个 schema。连接地址、账号和 `currentSchema` 来自 Nacos，两路口令均通过 `REFERENCE_PG_PASSWORD` 注入。DataScope 将访问范围映射到固定连接池和 schema。DataSourceExecutor 在切换连接池时设置租户上下文，SchemaInterceptor 将 Mapper SQL 限定在对应的 schema。调用结束或异常后恢复上下文。
 
 先选择数据源再开启事务，事务内禁止切换到其他数据源。分页 count 与 data 共用 REPEATABLE READ 只读事务。数据源切换和 SQL schema 改写是两项组件能力，不代表主从复制或跨库分布式事务。
 
-JetCache 当前关闭。Kafka、认证和对象存储尚未在本模块配置。
+JetCache 当前关闭。Kafka 和对象存储按新项目需求接入。
 
 ### Redis 连接与订单缓存
 
@@ -90,7 +95,7 @@ Service 和 Controller 的必需依赖使用构造器注入及 `final` 字段。
 
 入口使用 `kuma-boot-starter-core` 的 `StartupSpringApplication`，启用 Kuma Banner、应用属性初始化和初始化器耗时记录。环境仍由 bootstrap.yml、环境变量及命令行控制。
 
-reference 在 config 下通过 `@ImportAutoConfiguration` 选择 core、logger、data-datasource、data-mybatis、web、actuator 所需的配置。配置类只负责接入，具体能力复用框架实现。ExecutionConfiguration 显式引入框架 Clock，MyBatisConfiguration 通过 `@MapperScan` 指定本项目 Mapper。入口使用 `@KumaBootApplication(oauth2ResourceServer = false)` 显式关闭 OAuth2 资源服务；`SecurityConfig` 声明匿名放行策略，接入认证时同步调整启动注解与安全策略。OpenTelemetry starter 通过自身的 `AutoConfiguration.imports` 自动接入。
+reference 在 config 下通过 `@ImportAutoConfiguration` 选择 core、logger、data-datasource、data-mybatis、web、actuator 所需的配置。配置类只负责接入，具体能力复用框架实现。ExecutionConfiguration 显式引入框架 Clock，MyBatisConfiguration 通过 `@MapperScan` 指定本项目 Mapper。OpenTelemetry starter 通过自身的 `AutoConfiguration.imports` 自动接入。
 
 运行配置由 Nacos 加载，本地模板为 [Nacos 开发配置](../../.nacos-tmp/local/base/kuma-reference-dev.yaml)：
 
@@ -102,17 +107,41 @@ reference 在 config 下通过 `@ImportAutoConfiguration` 选择 core、logger�
 | Group | DEFAULT_GROUP |
 | Data ID | kuma-reference-dev.yaml |
 
-先确保 Nacos 配置、PostgreSQL schema 和 MySQL database 已准备好。在 IDEA 运行 `ReferenceApplication.main()`，或在仓库根目录执行：
+先确保 Nacos 配置和两路 PostgreSQL 的 schema 已准备好，配置 UAA 签发方后在 IDEA 运行 `ReferenceApplication.main()`，或在仓库根目录执行：
 
 ```powershell
 .\gradlew.bat :kuma-project:kuma-project-reference:bootRun
 ```
 
-应用地址 `http://127.0.0.1:19092`，健康检查 `/actuator/health`，指标入口 `/actuator/prometheus`。
+应用地址 `http://127.0.0.1:19092`，健康检查为 `/actuator/health`。启用 Prometheus 抓取时，在 Nacos 的 Actuator 暴露列表中添加 `prometheus`。
 
 使用 `SPRING_CLOUD_NACOS_SERVER_ADDR` 修改 Nacos 地址，使用 `SPRING_PROFILES_ACTIVE` 切换环境；对应的 Nacos Data ID 需提前配置。运行时 Nacos 导入为必需项，连接池等配置修改后需重启；本地模板变更后需发布到对应的 Nacos Data ID。
 
-部署环境需提前准备 PostgreSQL schema、MySQL database 及应用账号，并通过 `REFERENCE_PG_*` 和 `REFERENCE_MYSQL_*` 环境变量提供连接信息。表结构见 [PostgreSQL SQL](sql/postgresql/schema.sql) 和 [MySQL SQL](sql/mysql/schema.sql)。
+部署时提前准备两路 PostgreSQL 的 schema、应用账号和表结构。两路共用 [PostgreSQL 建表脚本](sql/postgresql/schema.sql)。
+
+### UAA 认证和数据权限
+
+默认校验 UAA 签发的 RS256 JWT。设置 `REFERENCE_UAA_ISSUER_URI` 为令牌的 `iss`，例如本地 UAA 的 `http://localhost:33336`。JWKS 默认从签发方的 `/oauth2/jwks` 获取，可用 `REFERENCE_UAA_JWK_SET_URI` 指向受信任的内部地址。`REFERENCE_UAA_AUDIENCE` 默认为 `reference`，需与 UAA 发给客户端的令牌受众一致。
+
+在 UAA 注册客户端并给用户角色分配所需权限。使用该客户端的用户访问令牌，请求通过 `Authorization: Bearer <access_token>` 发送。权限取自 UAA 的 `authorities` 声明，订单权限与数据范围权限需同时具备。
+
+| 权限 | 用途 |
+|---|---|
+| `reference:orders:read` | 查询订单详情和分页列表 |
+| `reference:orders:write` | 创建和确认订单 |
+| `reference:scope:main` | 访问 MAIN 数据范围，包括未传 `scope` 时的默认范围 |
+| `reference:scope:sandbox` | 访问 SANDBOX 数据范围 |
+| `reference:metrics:read` | 访问 Actuator 的 `info` 和 `prometheus` |
+
+健康检查允许匿名访问。缺少有效令牌返回 401，权限或数据范围不足返回 403。审计操作人使用通过校验的 JWT `sub`。
+
+本机匿名演示可显式启用 `reference-demo` profile。追加 profile 时通过 `KUMA_CONFIG_PROFILE` 保持 Nacos Data ID，启动命令如下。
+
+```powershell
+$env:SPRING_PROFILES_ACTIVE = "dev,reference-demo"
+$env:KUMA_CONFIG_PROFILE = "dev"
+.\gradlew.bat :kuma-project:kuma-project-reference:bootRun
+```
 
 ## 接口
 
@@ -157,7 +186,7 @@ reference 设置 `kuma.boot.web.error.handling.default-error-code-strategy=RESUL
 ## 框架复用与数据结构
 
 - `OrderPageQO extends PageQuery`，默认 `currentPage=1`、`pageSize=20`，页码至少为 1，每页 1–100 条；`page`、`size` 仍可作为参数别名。
-- 分页由框架 `MpUtils`、分页拦截器和 `PageUtils.toResult` 完成，HTTP 响应为 `Result<PageResultRecord<OrderVO>>`：外层 `data` 内包含 `totalSize`、`totalPage`、`currentPage`、`pageSize`、`data`（订单列表）。删除原先的 `PageVO`；超出最后一页返回空列表并保留总数。排序只允许 `createdAt`、`id`、`sku`，方向为 asc/desc。分页插件根据当前 JDBC 连接识别方言，不固定 MySQL。
+- 分页由框架 `MpUtils`、分页拦截器和 `PageUtils.toResult` 完成，HTTP 响应为 `Result<PageResultRecord<OrderVO>>`：外层 `data` 内包含 `totalSize`、`totalPage`、`currentPage`、`pageSize`、`data`（订单列表）。超出最后一页返回空列表并保留总数。排序只允许 `createdAt`、`id`、`sku`，方向为 asc/desc。分页插件根据当前 JDBC 连接识别 PostgreSQL 方言。
 - `OrderDO extends MpSuperEntity<Long>`，`OrderMapper extends BaseMapperX<OrderDO>`，复用插入、按 ID 查询、审计字段和 `updateById`。确认订单通过 `@Version` 与框架乐观锁插件检查旧版本，不再手写版本更新 SQL。ID 为数据库自增 Long，`create_date`、`modify_date`、`created_user`、`modify_user` 对齐框架。不同数据源可能存在同一个数字 ID，订单定位需同时包含 scope。
 - Service 复用修复后的 `TransactionalUtils`，每次执行使用独立事务定义，继承统一超时。先路由，再执行事务；分页 count 和 data 保留同一 REPEATABLE READ 只读事务。框架 `TransactionAutoConfiguration` 同步和异步失败保留原始原因，异步 Task API 返回可观察的 CompletableFuture。
 - UTC `Clock` 和异步线程池由 core 提供，业务或测试可提供对应 Bean 替换；SkyWalking 装饰器由 logger 提供。
@@ -165,15 +194,20 @@ reference 设置 `kuma.boot.web.error.handling.default-error-code-strategy=RESUL
 
 ### 表结构升级
 
-新库执行 `sql/postgresql/schema.sql` 或 `sql/mysql/schema.sql`。这些脚本也用于集成测试建表，应用启动不会自动执行 DDL。
+新库先创建两个目标 schema，再从本模块目录分别执行建表脚本。将示例 DSN 替换为对应的 PostgreSQL 连接串。通过同一个连接设置 `search_path` 并执行脚本，确保表建立在对应 schema。应用启动不会自动执行 DDL。
 
-已有 UUID 订单表使用对应目录的 `migrate-uuid-orders.sql` 一次性升级：原 UUID 保留在可空唯一列 `legacy_id`，增加 Long 自增主键，并将 `created_at` 改为 `create_date`、补齐审计字段和金额范围约束。既有订单须满足上述金额范围；迁移不会截断或舍入金额。旧进程停止后执行升级，再启动新版本；MySQL DDL 隐式提交。这些脚本只针对本模板之前的单表结构。
+```powershell
+psql "<MAIN_DSN>" -X -v ON_ERROR_STOP=1 -c "SET search_path TO kuma_reference_main" -f sql/postgresql/schema.sql
+psql "<SANDBOX_DSN>" -X -v ON_ERROR_STOP=1 -c "SET search_path TO kuma_reference_sandbox" -f sql/postgresql/schema.sql
+```
 
-接口变化：订单 ID 从 UUID 字符串改为 Long 数字，分页 JSON 改为框架字段，原 UUID 链接不再作为新 ID 使用。已有数据可通过 `legacy_id` 查询对应的新 ID。Nacos 须同步开启 `kuma.boot.data.mybatis.mybatis-plus.interceptor.pagination.enabled=true`、`optimistic-locker.enabled=true` 和 `auto-fill.enabled=true`，仓库模板已更新。本轮未对正在运行的数据库执行升级脚本。
+已有 UUID 订单表时，停止旧进程，以相同方式选择目标 schema 并执行 `sql/postgresql/migrate-uuid-orders.sql`。脚本会保留原 UUID 到可空唯一列 `legacy_id`、增加 Long 自增主键、改名 `created_at` 并补齐审计和金额约束。既有订单须满足金额范围。仅在仍为旧 UUID 表结构的数据源上执行一次。
+
+订单 ID 为 Long，历史 UUID 可通过 `legacy_id` 查询对应的新 ID。分页、乐观锁和 schema 路由由 `bootstrap.yml` 提供默认配置。
 
 ## 复制为新项目
 
-模板允许匿名访问、客户端选择 `scope` 和提交商品价格。用于实际业务前，需明确访问控制、数据范围授权、价格来源和写入接口的幂等策略。
+复制后为新服务分配独立的 UAA 客户端和权限，并按业务定义数据范围、价格来源及写入接口的幂等策略。
 
 1. 复制源码及配置模板，排除 build、日志及真实凭据。
 2. 修改模块名、根包、启动类、Gradle mainClass 和 JAR 名称。
@@ -197,7 +231,7 @@ reference 设置 `kuma.boot.web.error.handling.default-error-code-strategy=RESUL
 .\gradlew.bat :kuma-project:kuma-project-reference:test --tests '*RedisReferenceApplicationTest.cachesOnlyConfirmedOrdersWithScopeAndExpiry'
 ```
 
-设置上述数据库环境变量后，可单独运行真实 WSL 测试。测试连接 PostgreSQL 和 MySQL。
+真实 WSL 测试会清理订单测试数据。用 `REFERENCE_PG_HOST`、`REFERENCE_PG_USERNAME`、`REFERENCE_PG_PASSWORD` 提供测试连接，`REFERENCE_PG_TEST_DATABASE` 指定专用测试数据库。SANDBOX 默认使用同一个测试数据库，也可用 `REFERENCE_PG_SANDBOX_TEST_DATABASE` 单独指定。
 
 ```powershell
 .\gradlew.bat :kuma-project:kuma-project-reference:wslTest

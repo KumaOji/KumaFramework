@@ -37,7 +37,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-@ActiveProfiles("local")
+@ActiveProfiles({"local", "reference-demo"})
 @SpringBootTest(useMainMethod = SpringBootTest.UseMainMethod.ALWAYS,
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.config.name=application",
@@ -61,14 +61,12 @@ class ReferenceApplicationTest {
 
     @BeforeEach
     void prepareIsolatedTestTables() throws Exception {
+        var schemaSql = new org.springframework.core.io.FileSystemResource("sql/postgresql/schema.sql");
         for (var scope : DataScope.values()) {
             try (var connection = dataSource.getDataSource(scope.dataSource()).getConnection();
                     var statement = connection.createStatement()) {
-                String dialect = connection.getMetaData().getDatabaseProductName().equals("MySQL") ? "mysql" : "postgresql";
-                String sql = java.nio.file.Files.readString(java.nio.file.Path.of("sql", dialect, "schema.sql"))
-                        .replace("kuma_reference_main", scope.schema());
-                org.springframework.jdbc.datasource.init.ScriptUtils.executeSqlScript(connection,
-                        new org.springframework.core.io.ByteArrayResource(sql.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                assertEquals(scope.schema(), connection.getSchema());
+                org.springframework.jdbc.datasource.init.ScriptUtils.executeSqlScript(connection, schemaSql);
                 statement.executeUpdate("DELETE FROM purchase_orders");
             }
         }
@@ -92,8 +90,8 @@ class ReferenceApplicationTest {
         var previous = com.kuma.boot.common.holder.TenantContextHolder.getTenant();
         schemas.execute(DataScope.MAIN.dataSource(), "main", () -> {
             assertThrows(IllegalStateException.class, () ->
-                    schemas.execute(DataScope.MYSQL.dataSource(), "mysql", () -> {
-                        assertEquals("mysql", com.kuma.boot.common.holder.TenantContextHolder.getTenant());
+                    schemas.execute(DataScope.SANDBOX.dataSource(), DataScope.SANDBOX.tenant(), () -> {
+                        assertEquals("sandbox", com.kuma.boot.common.holder.TenantContextHolder.getTenant());
                         throw new IllegalStateException("nested failure");
                     }));
             assertEquals("main", com.kuma.boot.common.holder.TenantContextHolder.getTenant());
@@ -164,7 +162,8 @@ class ReferenceApplicationTest {
             assertEquals(409, request("POST", "/api/orders/" + id + "/confirm", null).statusCode());
             assertEquals(3, events.size());
             var success = JSON.readTree(events.get(1).getFormattedMessage());
-            assertEquals("demo-user", success.path("operatorId").asString());
+            assertTrue(success.path("operatorId").isMissingNode() || success.path("operatorId").isNull());
+            assertTrue(success.path("operatorName").isMissingNode() || success.path("operatorName").isNull());
             assertEquals("MAIN:" + id, success.path("bizId").asString());
             assertTrue(success.path("success").asBoolean());
             assertEquals(confirmed.headers().firstValue("kmc-trace-id").orElseThrow(),
@@ -374,9 +373,9 @@ class ReferenceApplicationTest {
     @Test
     void qoVoPaginationAndSchemaRoutingKeepOrdersIsolated() throws Exception {
         String sku = "ISOLATION-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        var main = successData(request("POST", "/api/orders?scope=MAIN", "{\"sku\":\"" + sku + "\",\"productName\":\"Sample product\",\"unitPrice\":99.00,\"quantity\":1}"));
-        var mysql = successData(request("POST", "/api/orders?scope=MYSQL", "{\"sku\":\"" + sku + "\",\"productName\":\"Sample product\",\"unitPrice\":99.00,\"quantity\":2}"));
-        for (DataScope scope : new DataScope[] {DataScope.MAIN, DataScope.MYSQL}) {
+        successData(request("POST", "/api/orders?scope=MAIN", "{\"sku\":\"" + sku + "\",\"productName\":\"Sample product\",\"unitPrice\":99.00,\"quantity\":1}"));
+        successData(request("POST", "/api/orders?scope=SANDBOX", "{\"sku\":\"" + sku + "\",\"productName\":\"Sample product\",\"unitPrice\":99.00,\"quantity\":2}"));
+        for (DataScope scope : DataScope.values()) {
             var page = request("GET", "/api/orders?scope=" + scope + "&sku=" + sku + "&status=CREATED&currentPage=1&pageSize=1", null);
             assertEquals(200, page.statusCode(), page.body());
             var result = successData(page);
@@ -426,14 +425,14 @@ class ReferenceApplicationTest {
             assertEquals(DataScope.MAIN.dataSource(), DynamicDataSourceContextHolder.peek());
             return null;
         });
-        assertThrows(IllegalStateException.class, () -> schemas.execute(DataScope.MYSQL.dataSource(), () -> {
+        assertThrows(IllegalStateException.class, () -> schemas.execute(DataScope.SANDBOX.dataSource(), () -> {
             throw new IllegalStateException("simulated failure");
         }));
         assertNull(DynamicDataSourceContextHolder.peek());
         assertThrows(RuntimeException.class, () -> invoker.invoke(() -> orders.selectCount(null), "unknownDataSource"));
         assertNull(DynamicDataSourceContextHolder.peek());
         assertThrows(IllegalStateException.class, () -> transactions.execute(status ->
-                schemas.execute(DataScope.MYSQL.dataSource(), () -> "must not switch an active transaction")));
+                schemas.execute(DataScope.SANDBOX.dataSource(), () -> "must not switch an active transaction")));
         assertNull(DynamicDataSourceContextHolder.peek());
     }
 

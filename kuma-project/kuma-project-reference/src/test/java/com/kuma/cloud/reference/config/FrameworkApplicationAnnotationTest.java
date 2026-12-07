@@ -25,7 +25,7 @@ class FrameworkApplicationAnnotationTest {
     }
 
     @Test
-    void anonymousReferenceExplicitlyOptsOutOfResourceServerImports() {
+    void referenceUsesItsOwnSecurityConfiguration() {
         assertEquals(0, new KumaBootApplicationImportSelector()
                 .selectImports(AnnotationMetadata.introspect(ReferenceApplication.class)).length);
     }

@@ -108,7 +108,6 @@ public class OrderServiceImpl implements OrderService {
     }
 
     private <T> T inScope(DataScope scope, boolean readOnly, Supplier<T> operation) {
-        // MAIN -> referenceMain / kuma_reference_main；MYSQL -> referenceMysql / kuma_reference_mysql。
         // SchemaInterceptor combines tenant-database-prefix=kuma_reference with the tenant segment.
         log.debug("Routing order operation to datasource '{}' and schema '{}'", scope.dataSource(), scope.schema());
         // 路由先于事务获取连接，分页查询共用同一只读事务。

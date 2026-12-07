@@ -63,7 +63,7 @@ class RedisReferenceApplicationTest extends ReferenceApplicationTest {
             assertInstanceOf(String.class, redis.opsForValue().get(key));
             long ttl = redis.getExpire(key);
             assertTrue(ttl > 0 && ttl <= 30);
-            assertFalse(redis.hasKey(PREFIX + ":orders:v1:MYSQL:" + order.id()));
+            assertFalse(redis.hasKey(PREFIX + ":orders:v1:SANDBOX:" + order.id()));
             assertEquals(confirmed, service.get(order.id(), DataScope.MAIN));
         } finally {
             redis.del(key);
