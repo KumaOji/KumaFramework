@@ -2,7 +2,7 @@
 # MySQL / Redis 与 kuma-shared-dev.yaml 一致，走 WSL 172.23.89.45
 
 server:
-  port: 9090
+  port: 19090
   servlet:
     context-path: /api
 
@@ -31,7 +31,7 @@ spring:
           type: com.zaxxer.hikari.HikariDataSource
           url: jdbc:mysql://172.23.89.45:3306/base?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
           username: root
-          password: 123456
+          password: "${MYSQL_PASSWORD}"
           driver-class-name: com.mysql.cj.jdbc.Driver
           hikari:
             minimum-idle: 5
@@ -44,7 +44,7 @@ spring:
       host: 172.23.89.45
       port: 6379
       database: 0
-      password: "123456"
+      password: "${REDIS_PASSWORD}"
       jedis:
         pool:
           max-active: ${redis_jedis_pool_max_active:8}
@@ -72,7 +72,7 @@ kuma:
       enabled: false
       jdbc-url: jdbc:mysql://172.23.89.45:3306/base?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
       username: root
-      password: 123456
+      password: "${MYSQL_PASSWORD}"
       server-id: 184054
       topic-prefix: kuma-lab-mysql
       table-include-list: base.tx_demo_account

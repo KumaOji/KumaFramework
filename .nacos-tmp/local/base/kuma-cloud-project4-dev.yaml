@@ -1,0 +1,712 @@
+spring:
+  application:
+    name: kuma-cloud-project4
+  datasource:
+    dynamic:
+      primary: mysql
+      datasource:
+        mysql:
+          type: com.zaxxer.hikari.HikariDataSource
+          url: ${mysql_url}
+          username: ${mysql_username}
+          password: ${mysql_password}
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          hikari:
+            minimum-idle: 1
+            maximum-pool-size: 10
+            connection-timeout: 10000
+        postgresql:
+          type: com.zaxxer.hikari.HikariDataSource
+          url: ${postgresql_url}
+          username: ${postgresql_username}
+          password: ${postgresql_password}
+          driver-class-name: org.postgresql.Driver
+          hikari:
+            minimum-idle: 1
+            maximum-pool-size: 10
+            connection-timeout: 10000
+        domain:
+          type: com.zaxxer.hikari.HikariDataSource
+          url: ${mysql_url}
+          username: ${mysql_username}
+          password: ${mysql_password}
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          hikari:
+            minimum-idle: 1
+            maximum-pool-size: 5
+            connection-timeout: 10000
+      lazy: true
+  data:
+    redis:
+      host: ${redis_host}
+      port: ${redis_port}
+      database: ${redis_database}
+      password: ${redis_password}
+      jedis:
+        pool:
+          max-active: ${redis_jedis_pool_max_active}
+          max-idle: ${redis_jedis_pool_max_idle}
+          min-idle: ${redis_jedis_pool_min_idle}
+    mongodb:
+      auto-index-creation: false
+  main:
+    lazy-initialization: true
+    log-startup-info: false
+  threads:
+    virtual:
+      enabled: false
+  cache:
+    type: none
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+  servlet:
+    multipart:
+      enabled: true
+      file-size-threshold: 2KB
+      max-file-size: 200MB
+      max-request-size: 215MB
+  mvc:
+    servlet:
+      load-on-startup: -1
+    format:
+      date-time: yyyy-MM-dd HH:mm:ss
+      date: yyyy-MM-dd
+      time: HH:mm:ss
+  autoconfigure:
+    exclude:
+    - com.github.xiaoymin.knife4j.spring.configuration.Knife4jAutoConfiguration
+    - com.alibaba.druid.spring.boot4.autoconfigure.DruidDataSourceAutoConfigure
+    - com.alibaba.cloud.sentinel.SentinelWebAutoConfiguration
+    - com.alibaba.cloud.sentinel.custom.SentinelAutoConfiguration
+    - org.apache.rocketmq.spring.autoconfigure.RocketMQAutoConfiguration
+    - org.dromara.easyes.spring.config.EasyEsConfiguration
+    - org.dromara.easyes.starter.config.GeneratorConfiguration
+    - org.springframework.boot.mongodb.autoconfigure.MongoAutoConfiguration
+    - org.springframework.boot.mongodb.autoconfigure.metrics.MongoMetricsAutoConfiguration
+    - org.springframework.boot.mongodb.autoconfigure.health.MongoHealthContributorAutoConfiguration
+    - org.springframework.boot.data.mongodb.autoconfigure.DataMongoAutoConfiguration
+    - org.springframework.boot.data.mongodb.autoconfigure.DataMongoRepositoriesAutoConfiguration
+  integration:
+    management:
+      default-logging-enabled: false
+    endpoint:
+      enabled: false
+  cloud:
+    stream:
+      banner:
+        enabled: false
+      kafka:
+        binder:
+          brokers: localhost:9092
+          auto-create-topics: true
+      rocketmq:
+        binder:
+          name-server: null
+      rabbit:
+        binder:
+          admin-addresses: null
+    inetutils:
+      timeout-value: 1000
+      prefer-ip-address: true
+    service-registry:
+      auto-registration:
+        enabled: true
+    gateway:
+      enabled: false
+  kafka:
+    producer:
+      bootstrap-servers: 172.23.89.45:9092
+      acks: '1'
+      retries: 3
+      batch-size: 16384
+      buffer-memory: 33554432
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    consumer:
+      bootstrap-servers: 172.23.89.45:9092
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      auto-commit-interval: 1S
+    listener:
+      concurrency: 5
+      ack-mode: manual_immediate
+      missing-topics-fatal: false
+  jpa:
+    open-in-view: false
+    show-sql: false
+    hibernate:
+      ddl-auto: none
+  elasticsearch:
+    uris: http://localhost:9200
+    connection-timeout: 3s
+    socket-timeout: 30s
+  dynamic:
+    tp:
+      enabled: false
+server:
+  port: 30001
+  shutdown: graceful
+  http2:
+    enabled: true
+  undertow:
+    buffer-size: 2048
+    direct-buffers: true
+    max-cookies: 200
+    max-headers: 100
+    threads:
+      io: 16
+      worker: 256
+    accesslog:
+      dir: ${user.home}/logs/undertow/${spring.application.name}
+      enabled: true
+      pattern: combined
+      prefix: access_log
+      suffix: .log
+  servlet:
+    application-display-name: ${spring.application.name}
+apollo:
+  bootstrap:
+    enabled: false
+    namespaces: application.yml
+  meta: http://localhost:8080
+logging:
+  config: classpath:logback-spring.xml
+  level:
+    root: INFO
+    com.kuma.boot: INFO
+    com.kuma.cloud.project4: DEBUG
+    org.springframework.web: INFO
+    org.springframework.security: INFO
+    org.springframework.context.support.PostProcessorRegistrationDelegate$BeanPostProcessorChecker: ERROR
+atlas:
+  log:
+    enabled: false
+http-exchange:
+  enabled: false
+mybatis-plus:
+  global-config:
+    banner: false
+  configuration:
+    map-underscore-to-camel-case: true
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+    doc-expansion: none
+    try-it-out-enabled: false
+knife4j:
+  enable: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,kmc,kmchealth,kmcstartup,kmcrequestmappings,auditevents,prometheus,metrics
+  endpoint:
+    health:
+      show-details: always
+    prometheus:
+      enabled: true
+  health:
+    elasticsearch:
+      enabled: false
+    kmc:
+      enabled: false
+  info:
+    env:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    enable:
+      jvm: true
+      process: true
+      system: true
+info:
+  app:
+    name: project4
+    description: 框架全量功能演示项目
+    version: 1.0.0
+kuma:
+  frp:
+    enabled: false
+    server-addr: your-frps.example.com
+    server-port: 7000
+    auth:
+      token: "${PROJECT4_FRP_AUTH_TOKEN}"
+    auto-restart: true
+    restart-delay-ms: 3000
+    log:
+      level: info
+      max-days: 3
+    proxies:
+    - name: blog-web
+      type: tcp
+      local-ip: 127.0.0.1
+      local-port: 9000
+      remote-port: 9001
+  jdbcpool:
+    url: ${mysql_url}
+    username: ${mysql_username}
+    password: ${mysql_password}
+    min-size: 5
+    max-size: 50
+    max-wait-mills: 30000
+    valid-query: select 1
+    test-on-borrow: false
+    test-on-return: false
+    test-on-idle: true
+    test-on-idle-interval-seconds: 60
+  cache:
+    size: 1024
+    evict: lru
+    persist:
+      type: none
+  netty:
+    port: 8888
+    boss-threads: 1
+    worker-threads: 0
+    backlog: 128
+    reader-idle-seconds: 0
+    logging-enabled: false
+  cloud:
+    kmc:
+      discovery:
+        enabled: false
+      router:
+        enabled: false
+      circuitbreaker:
+        enabled: false
+      ratelimit:
+        enabled: false
+      config:
+        enabled: false
+    alibaba:
+      nacos:
+        enabled: false
+      sentinel:
+        enabled: false
+      seata:
+        enabled: false
+    stream:
+      enabled: false
+  boot:
+    core:
+      enabled: true
+      env: DEV
+      collect-hook-enabled: false
+      context-restart-enabled: false
+      async:
+        enabled: true
+        virtual-threads: false
+        core-pool-size: 10
+        max-pool-size: 50
+        queue-capacity: 10000
+        keep-alive-seconds: 300
+        allow-core-thread-time-out: false
+        wait-for-tasks-to-complete-on-shutdown: true
+        await-termination-seconds: 5
+        thread-name-prefix: project4-async
+        check-health: true
+    web:
+      graceful-response:
+        print-exception-in-global-advice: false
+        response-style: 0
+        default-success-code: '0000'
+        default-success-msg: success
+        default-error-code: '-1'
+        default-error-msg: failed
+        exclude-packages:
+        - org.springdoc*
+        exclude-paths:
+        - /v3/api-docs/**
+        - /swagger-ui/**
+        - /doc.html
+      filter:
+        version: false
+        tenant: false
+        trace: false
+        web-context: false
+        report: false
+        ping: false
+      interceptor:
+        doubt-api: true
+        doubt-api-threshold: 3145728
+        header: true
+      request:
+        enabled: false
+        types:
+        - LOGGER
+      i18n:
+        fallback-language-tag: zh-CN
+        use-code-as-default-message: true
+      global-exception:
+        enabled: true
+        types:
+        - LOGGER
+        ignore-child: true
+        time: 300
+        max: 5
+        length: 3000
+    security:
+      oauth2:
+        endpoint:
+          uaa-service-uri: http://127.0.0.1:33336
+      justauth:
+        enabled: false
+      ignore-url:
+      - /actuator/**
+      - /v3/api-docs/**
+      - /swagger-ui/**
+      - /swagger-ui.html
+      - /doc.html
+      - /webjars/**
+      - /login/**
+      - /error
+      authentication:
+        expire: 7200
+        refresh-expire: 28800
+        allowed-clock-skew-seconds: 60
+    cache:
+      redis:
+        enabled: false
+        cache-manager:
+          enabled: false
+      caffeine:
+        enabled: false
+      jetcache:
+        enabled: false
+        desensitization: true
+        clear-remote-on-exit: false
+        allow-null-values: true
+        separator: '-'
+    data:
+      datasource:
+        enabled: false
+        health-enabled: false
+      mybatis:
+        enabled: false
+        snow-flake-id-generator: false
+        mybatis-plus:
+          enabled: false
+          interceptor:
+            enabled: false
+            pagination:
+              enabled: false
+              db-type: MYSQL
+              overflow: true
+              max-limit: 1000
+              optimize-join: true
+            block-attack:
+              enabled: false
+            illegal-sql:
+              enabled: false
+            optimistic-locker:
+              enabled: false
+            data-scope:
+              enabled: false
+            multi-tenant:
+              enabled: false
+              column: tenant_id
+            data-change:
+              enabled: false
+            slow-query:
+              enabled: false
+              slow-sql-threshold-ms: 6000
+      jpa:
+        enabled: false
+        show-sql: false
+        generate-ddl: false
+        format-sql: false
+        highlight-sql: false
+        database: MYSQL
+        dialect: org.hibernate.dialect.MySQLDialect
+        time-zone: Asia/Shanghai
+        packages: com.kuma.cloud.project4.biz.model.entity
+        tenant:
+          enabled: false
+      mongodb:
+        enabled: false
+        print: false
+        slow-query: false
+        slow-time: 1000
+      elasticsearch:
+        enabled: false
+      p6spy:
+        enabled: false
+      shardingsphere:
+        enabled: false
+    office:
+      enabled: false
+    mq:
+      enabled: false
+      kafka:
+        enabled: false
+    springdoc:
+      enabled: false
+      type: SERVICE
+      title: Project4 API 文档
+      description: RESTful API 接口文档
+      version: 1.0.0
+      openapi: 3.0.0
+      paths-to-match:
+      - /**
+      paths-to-exclude:
+      - /actuator/**
+      packages-to-scan:
+      - com.kuma.cloud.project4
+      license:
+        name: Apache 2.0
+        url: https://www.apache.org/licenses/LICENSE-2.0.html
+    ip2region:
+      enabled: false
+    idempotent:
+      enabled: false
+    lock:
+      enabled: false
+      type: LOCAL
+    ratelimit:
+      enabled: false
+    dingtalk:
+      enabled: false
+      project-id: project4-demo
+      dingers:
+        DINGTALK:
+          token-id: ${DINGTALK_TOKEN_ID:demo_token_placeholder}
+          secret: "${DINGTALK_SECRET}"
+    captcha:
+      enabled: false
+    seata:
+      enabled: false
+    totp:
+      secret:
+        length: 32
+      code:
+        length: 6
+      time:
+        period: 30
+        discrepancy: 1
+    sentinel:
+      enabled: false
+    retry:
+      enabled: false
+    canal:
+      enabled: false
+      instances: {}
+    eventbus:
+      enabled: false
+    idgenerator:
+      enabled: false
+      type: REDIS
+    third-client:
+      forest:
+        enabled: false
+      retrofit:
+        enabled: false
+    threadpool:
+      enabled: false
+    useragent:
+      enabled: false
+    encrypt:
+      enabled: false
+    crypto:
+      enabled: false
+    sign:
+      enabled: false
+      encrypt:
+        body:
+          encoding: UTF-8
+    openapi:
+      enabled: false
+      client: false
+      server: false
+    sms:
+      enabled: false
+      load-balancer-type: Random
+      async:
+        enable: true
+      verification-code:
+        repository: REDIS
+        expiration-time: 300000
+        retry-interval-time: 60000
+        code-length: 6
+        delete-by-verify-succeed: true
+    oss:
+      enabled: false
+      platform:
+        minio:
+          url: http://localhost:9000
+          bucket-name: ${spring.application.name}
+          access-key: "${MINIO_ACCESS_KEY}"
+          secret-key: "${MINIO_SECRET_KEY}"
+    actuator:
+      managedresource:
+        enabled: false
+    prometheus:
+      enabled: false
+    grpc:
+      enabled: false
+      server:
+        trace-id-key: TRACE_ID
+        message-size: 512MB
+        keep-alive-time: 7200000
+        keep-alive-timeout: 20000
+      client:
+        port: 80
+        trace-id-key: TRACE_ID
+        use-plaintext: false
+        disable-ssl: false
+        enable-retry: true
+        enable-keep-alive: true
+        keep-alive-time: 1800000
+        keep-alive-timeout: 2000
+    monitor:
+      enabled: false
+      time-span: 100
+    xss:
+      enabled: false
+      mode: clear
+      patterns:
+      - /*
+    websocket:
+      original:
+        enabled: false
+      spring:
+        enabled: false
+        path: /ws
+        with-sockjs: false
+      stomp:
+        enabled: false
+        endpoint: stomp/ws
+    micrometer:
+      enabled: false
+    otlp:
+      enabled: false
+    skywalking:
+      enabled: false
+    metrics:
+      enabled: false
+      druid:
+        enabled: false
+      sentinel:
+        enabled: false
+      undertow:
+        enabled: false
+    elk:
+      enabled: false
+      app-name: ${spring.application.name}
+      spring-app-name: ${spring.application.name}
+      destinations:
+      - 127.0.0.1:4560
+    logger:
+      enabled: false
+      logging:
+        console:
+          enabled: true
+          close-after-start: false
+        files:
+          enabled: false
+          use-json-format: false
+        logstash:
+          enabled: false
+          destinations: 127.0.0.1:5000
+        loki:
+          enabled: false
+          http-url: http://localhost:3100/loki/api/v1/push
+    translation:
+      enabled: false
+    sensitive:
+      enabled: false
+      sensitive-level: 0
+    statemachine:
+      enabled: false
+    flowengine:
+      enabled: false
+      retryable: false
+    mail:
+      enabled: false
+    mqtt:
+      enabled: false
+      spring:
+        broker:
+          enabled: false
+          configs:
+            default:
+              uri: tcp://localhost:1883
+              subscribe-qos: 0
+              send-qos: 1
+              automatic-reconnect: true
+    job:
+      xxl:
+        enabled: false
+        admin:
+          addresses: http://127.0.0.1:8080/xxl-job-admin
+        executor:
+          app-name: ${spring.application.name}
+          ip: null
+          port: 9999
+          log-path: ${user.home}/logs/${spring.application.name}/applogs/xxl-job/jobhandler
+          log-retention-days: 30
+seata:
+  enabled: false
+  application-id: ${spring.application.name}
+  tx-service-group: project4_tx_group
+  registry:
+    type: file
+    file:
+      name: file.conf
+  config:
+    type: file
+    file:
+      name: file.conf
+  service:
+    vgroup-mapping:
+      project4_tx_group: default
+    grouplist:
+      default: 127.0.0.1:8091
+    disable-global-transaction: false
+  client:
+    rm:
+      undo-log-serialization: jackson
+      undo-log-compress-alg: zip
+      undo-log-compress-threshold: 64000
+      report-retry-count: 5
+      table-meta-check-enable: false
+    tm:
+      commit-retry-count: 5
+      rollback-retry-count: 5
+      default-global-transaction-timeout: 60000
+  store:
+    mode: file
+rocketmq:
+  enabled: false
+mybatis:
+  actual:
+    sql:
+      show-sql: false
+      show-method: false
+      show-elapsed: false
+      show-rows: false
+  tenant:
+    config:
+      enable: false
+      tenant-id-column: tenant_id
+      db-type: MYSQL
+delay:
+  thread:
+    core: 5
+    max: 10
+    queue: 100
+    keepAlive: 60
+postgresql_url: jdbc:postgresql://172.23.89.45:5432/base
+postgresql_username: postgres
+postgresql_password: "${PROJECT4_POSTGRESQL_PASSWORD}"

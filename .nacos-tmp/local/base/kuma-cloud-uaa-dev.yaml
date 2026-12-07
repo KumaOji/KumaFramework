@@ -38,7 +38,7 @@ spring:
           type: com.zaxxer.hikari.HikariDataSource
           url: jdbc:mysql://172.23.89.45:3306/kuma_uaa?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&preserveInstants=true&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
           username: root
-          password: 123456
+          password: "${MYSQL_PASSWORD}"
           driver-class-name: com.mysql.cj.jdbc.Driver
           hikari:
             minimum-idle: 5
@@ -51,7 +51,7 @@ spring:
       host: 172.23.89.45
       port: 6379
       database: 0
-      password: "123456"
+      password: "${REDIS_PASSWORD}"
       jedis:
         pool:
           max-active: ${redis_jedis_pool_max_active:8}
@@ -122,12 +122,12 @@ kuma:
     admin:
       init-enabled: true
       username: ${UAA_ADMIN_USERNAME:admin}
-      password: ${UAA_ADMIN_PASSWORD}
+      password: "${UAA_ADMIN_PASSWORD}"
       nickname: 超级管理员
       email: admin@kumacloud.top
     clients:
       - client-id: blog
-        client-secret: ${BLOG_OAUTH2_CLIENT_SECRET}
+        client-secret: "${BLOG_OAUTH2_CLIENT_SECRET}"
         client-name: Kuma Blog
         grant-types:
           - authorization_code
@@ -147,7 +147,7 @@ kuma:
         require-authorization-consent: false
         require-proof-key: false
       - client-id: gateway
-        client-secret: ${GATEWAY_OAUTH2_CLIENT_SECRET}
+        client-secret: "${GATEWAY_OAUTH2_CLIENT_SECRET}"
         client-name: Kuma Gateway
         grant-types:
           - client_credentials
@@ -157,9 +157,6 @@ kuma:
         require-authorization-consent: false
         require-proof-key: false
   boot:
-    audit-log:
-      enabled: true
-      async: false
     ratelimit:
       enabled: true
     idempotent:

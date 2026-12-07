@@ -1,4 +1,4 @@
-# Nacos template: replace REFERENCE_* values from the application Kubernetes Secrets before publishing.
+# Nacos template: replace REFERENCE_PG_* from the application Kubernetes Secret before publishing.
 server:
   address: ${SERVER_ADDRESS:127.0.0.1}
   port: ${SERVER_PORT:19092}
@@ -33,6 +33,8 @@ spring:
   lifecycle:
     timeout-per-shutdown-phase: 25s
   mvc:
+    problemdetails:
+      enabled: true
     async:
       request-timeout: 5s
   datasource:
@@ -41,15 +43,15 @@ spring:
         referenceMain:
           type: com.zaxxer.hikari.HikariDataSource
           driver-class-name: org.postgresql.Driver
-          url: jdbc:postgresql://${REFERENCE_PG_HOST}:${REFERENCE_PG_PORT:5432}/${REFERENCE_PG_DATABASE:kuma_reference}?currentSchema=kuma_reference_main&connectTimeout=3&socketTimeout=5&ApplicationName=kuma-reference-main
-          username: ${REFERENCE_PG_USERNAME}
-          password: ${REFERENCE_PG_PASSWORD}
-        referenceMysql:
+          url: jdbc:postgresql://172.23.89.45:5432/kuma_reference?currentSchema=kuma_reference_main&connectTimeout=3&socketTimeout=5&ApplicationName=kuma-reference-main
+          username: "kuma_reference_app"
+          password: "${REFERENCE_PG_PASSWORD}"
+        referenceSandbox:
           type: com.zaxxer.hikari.HikariDataSource
-          driver-class-name: com.mysql.cj.jdbc.Driver
-          url: jdbc:mysql://${REFERENCE_MYSQL_HOST}:${REFERENCE_MYSQL_PORT:3306}/${REFERENCE_MYSQL_DATABASE:kuma_reference_mysql}?useUnicode=true&characterEncoding=utf-8&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&useSSL=false&allowPublicKeyRetrieval=true
-          username: ${REFERENCE_MYSQL_USERNAME}
-          password: ${REFERENCE_MYSQL_PASSWORD}
+          driver-class-name: org.postgresql.Driver
+          url: jdbc:postgresql://172.23.89.45:5432/kuma_reference?currentSchema=kuma_reference_sandbox&connectTimeout=3&socketTimeout=5&ApplicationName=kuma-reference-sandbox
+          username: "kuma_reference_app"
+          password: "${REFERENCE_PG_PASSWORD}"
       primary: referenceMain
       strict: true
       grace-destroy: true
@@ -66,86 +68,35 @@ spring:
       query-timeout: 2s
   transaction:
     default-timeout: 3s
+  flyway:
+    # 每个物理池由 SchemaDataSourceConfiguration 分别迁移。
+    enabled: false
+    locations: classpath:db/migration
+    clean-disabled: true
+    validate-on-migrate: true
 
 mybatis-plus:
+  mapper-locations: classpath*:mapper/*.xml
   configuration:
     map-underscore-to-camel-case: true
     default-statement-timeout: 2
     default-executor-type: SIMPLE
     local-cache-scope: STATEMENT
 
-logging:
-  config: classpath:logback-observability.xml
-  level:
-    com.kuma.cloud.reference: DEBUG
-    com.kuma.boot.data.mybatis.interceptor.log.interceptor.ActualSqlInterceptor: TRACE
-  access:
-    enabled: false
-
-logback:
-  access:
-    enabled: false
-
 kuma:
   boot:
-    audit-log:
-      enabled: true
-      # Keep the request/trace MDC on the audit event. Loki itself sends in batches.
-      async: false
-      max-content-length: 2000
-    logger:
-      enabled: true
-    web:
-      error:
-        handling:
-          enabled: true
-          default-error-code-strategy: RESULT_ENUM
-          search-super-class-hierarchy: true
-          http-statuses:
-            java.lang.IllegalArgumentException: BAD_REQUEST
-            org.springframework.dao.DataAccessException: SERVICE_UNAVAILABLE
-            org.springframework.core.task.TaskRejectedException: SERVICE_UNAVAILABLE
-          messages:
-            java.lang.IllegalArgumentException: 请求不符合业务约束
-            java.lang.Exception: 服务内部错误
-    core:
-      async:
-        enabled: true
-        virtual-threads: false
-        thread-name-prefix: reference-business-
-        core-pool-size: ${BUSINESS_THREADS_CORE:4}
-        max-pool-siz: ${BUSINESS_THREADS_MAX:8}
-        queue-capacity: ${BUSINESS_QUEUE_CAPACITY:100}
-        keep-alive-seconds: 60
-        allow-core-thread-time-out: true
-        rejection-policy: ABORT
-        wait-for-tasks-to-complete-on-shutdown: true
-        await-termination-seconds: 20
-        strict-early-shutdown: true
-        enable-servlet-async-context: false
     data:
       mybatis:
         enabled: true
         mybatis-plus:
           enabled: true
           auto-fill:
-            # 复用审计字段填充；AUTO 主键由数据库生成，创建时间使用 Clock。
-            enabled: true
+            # 订单的 ID、版本和创建时间由领域模型生成。
+            enabled: false
           interceptor:
             enabled: true
-            optimistic-locker:
-              enabled: true
-            pagination:
-              enabled: true
-              max-limit: 100
-              overflow: false
             block-attack:
               enabled: true
-            multi-tenant:
-              enabled: true
-              multi-tenant-type: SCHEMA
-              tenant-database-prefix: kuma_reference
-              db-type: POSTGRE_SQL
     cache:
       redis:
         enabled: ${REFERENCE_REDIS_ENABLED:true}
@@ -156,18 +107,25 @@ reference:
   redis:
     key-prefix: ${REFERENCE_REDIS_KEY_PREFIX:kuma-reference:dev}
     order-cache-ttl: ${REFERENCE_REDIS_ORDER_CACHE_TTL:5m}
+  executor:
+    core-size: ${BUSINESS_THREADS_CORE:4}
+    max-size: ${BUSINESS_THREADS_MAX:8}
+    queue-capacity: ${BUSINESS_QUEUE_CAPACITY:100}
+    keep-alive-seconds: 60
+    shutdown-seconds: 20
+  catalog:
+    base-url: ${CATALOG_BASE_URL:http://127.0.0.1:19093}
+    max-connections: 20
+    max-pending-acquires: 40
+    pending-acquire-timeout: 500ms
+    connect-timeout: 1s
+    response-timeout: 2s
+    request-timeout: 3s
+    max-idle-time: 30s
+    max-life-time: 5m
+    max-in-memory-size: 65536
 
 management:
-  metrics:
-    tags:
-      application: ${spring.application.name}
-      environment: ${KUMA_ENVIRONMENT:local}
-    distribution:
-      percentiles-histogram:
-        http.server.requests: true
-        hikaricp.connections.acquire: true
-      slo:
-        http.server.requests: 50ms,100ms,250ms,500ms,1s,2s,5s
   tracing:
     enabled: ${REFERENCE_TRACING_ENABLED:true}
     sampling:
@@ -187,17 +145,12 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,prometheus
+        include: health,info
   endpoint:
     health:
       show-details: never
 
-observability:
-  environment: ${KUMA_ENVIRONMENT:local}
-  loki-url: ${KUMA_LOKI_URL:http://localhost:3100/loki/api/v1/push}
-
-method:
-  metrics:
-    enabled: true
-    prefix: reference.business
-    histogram: true
+logging:
+  level:
+    com.kuma.boot.data.mybatis.interceptor.log.interceptor.ActualSqlInterceptor: TRACE
+    com.kuma.cloud.reference: DEBUG

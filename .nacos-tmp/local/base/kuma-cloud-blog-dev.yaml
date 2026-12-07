@@ -32,7 +32,7 @@ spring:
           blog:
             provider: blog-uaa
             client-id: ${BLOG_OAUTH2_CLIENT_ID:blog}
-            client-secret: ${BLOG_OAUTH2_CLIENT_SECRET}
+            client-secret: "${BLOG_OAUTH2_CLIENT_SECRET}"
             client-authentication-method: client_secret_basic
             authorization-grant-type: authorization_code
             redirect-uri: "http://localhost:9000/api/login/oauth2/code/blog"
@@ -73,7 +73,7 @@ spring:
           type: com.zaxxer.hikari.HikariDataSource
           url: jdbc:mysql://172.23.89.45:3306/base?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
           username: root
-          password: 123456
+          password: "${MYSQL_PASSWORD}"
           driver-class-name: com.mysql.cj.jdbc.Driver
           hikari:
             minimum-idle: 5
@@ -86,7 +86,7 @@ spring:
       host: 172.23.89.45
       port: 6379
       database: 0
-      password: "123456"
+      password: "${REDIS_PASSWORD}"
       jedis:
         pool:
           max-active: ${redis_jedis_pool_max_active:8}
@@ -125,7 +125,7 @@ blog:
     audience: blog
     login-success-url: http://localhost:4321
     refresh-token-max-age: 30d
-  admin-initial-password: ${ADMIN_INITIAL_PASSWORD}
+  admin-initial-password: "${ADMIN_INITIAL_PASSWORD}"
   music:
     base-path: E:\blog-resource\music
 

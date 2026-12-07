@@ -12,7 +12,7 @@ spring:
       host: 172.23.89.45
       port: 6379
       database: 0
-      password: "123456"
+      password: "${REDIS_PASSWORD}"
       timeout: 3s
   cloud:
     inetutils:
@@ -62,6 +62,15 @@ spring:
                 - Path=/blog/**
               filters:
                 - RewritePath=/blog/(?<segment>.*), /api/${segment}
+                - name: CircuitBreaker
+                  args:
+                    name: blog
+                    fallbackUri: forward:/fallback/blog
+            - id: blog-api
+              uri: lb://kuma-cloud-blog
+              predicates:
+                - Path=/api/**
+              filters:
                 - name: CircuitBreaker
                   args:
                     name: blog
@@ -135,9 +144,6 @@ knife4j:
 
 kuma:
   boot:
-    audit-log:
-      enabled: true
-      async: false
     security:
       oauth2:
         endpoint:
