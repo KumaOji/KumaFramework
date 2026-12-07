@@ -16,16 +16,17 @@
             <h1 id="login-title">登录你的账号</h1>
             <p class="intro">使用 Kuma 账号继续访问你的应用。</p>
 
-            <p class="alert alert-error" role="alert" th:if="${errorMessage}" th:text="${errorMessage}"></p>
+            <p class="alert alert-error" id="loginError" role="alert" tabindex="-1"
+               th:if="${errorMessage}" th:text="${errorMessage}"></p>
             <p class="alert alert-success" role="status" th:if="${logoutMessage}" th:text="${logoutMessage}"></p>
 
-            <form method="post" th:action="@{/login}">
-                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-
+            <form id="loginForm" method="post" th:action="@{/login}"
+                  th:attr="data-captcha-url=${captchaEnabled} ? @{/captcha} : null">
                 <div>
                     <label class="field-label" for="username">登录名</label>
                     <input class="field-input" type="text" id="username" name="username" placeholder="请输入登录名"
-                           autocomplete="username" autocapitalize="none" spellcheck="false" autofocus required>
+                           autocomplete="username" autocapitalize="none" spellcheck="false"
+                           th:autofocus="${errorMessage == null}" required>
                 </div>
 
                 <div>
@@ -49,7 +50,8 @@
                         </button>
                     </div>
                     <input type="hidden" id="captchaKey" name="captchaKey">
-                    <span class="captcha-status" id="captchaStatus" role="status">看不清时，请刷新验证码。</span>
+                    <span class="captcha-status" id="captchaStatus" role="status">正在加载验证码。</span>
+                    <noscript>请启用 JavaScript 以加载验证码。</noscript>
                 </div>
 
                 <div th:if="${mfaEnabled}">
@@ -58,7 +60,9 @@
                            autocomplete="one-time-code" inputmode="numeric" maxlength="6">
                 </div>
 
-                <button class="button" id="loginSubmit" type="submit">登录</button>
+                <button class="button" id="loginSubmit" type="submit" th:disabled="${captchaEnabled}">
+                    <span id="loginSubmitText" aria-live="polite">登录</span>
+                </button>
             </form>
 
             <p class="return-note">登录后将返回发起授权的应用。</p>
@@ -69,8 +73,19 @@
 </main>
 
 <script>
+    const form = document.getElementById('loginForm');
+    const loginSubmit = document.getElementById('loginSubmit');
+    const loginSubmitText = document.getElementById('loginSubmitText');
     const password = document.getElementById('password');
     const passwordToggle = document.getElementById('passwordToggle');
+    const captchaUrl = form.dataset.captchaUrl;
+    const captchaRefresh = document.getElementById('captchaRefresh');
+    const captchaImage = document.getElementById('captchaImage');
+    const captchaButtonText = document.getElementById('captchaButtonText');
+    const captchaStatus = document.getElementById('captchaStatus');
+    const captchaKey = document.getElementById('captchaKey');
+    const captchaCode = document.getElementById('captchaCode');
+    let submitting = false;
 
     passwordToggle.hidden = false;
     passwordToggle.addEventListener('click', () => {
@@ -79,20 +94,33 @@
         passwordToggle.textContent = showPassword ? '隐藏' : '显示';
         passwordToggle.setAttribute('aria-label', showPassword ? '隐藏密码' : '显示密码');
     });
-</script>
+    document.getElementById('loginError')?.focus();
 
-<script th:if="${captchaEnabled}" th:inline="javascript">
-    const captchaUrl = /*[[@{/captcha}]]*/ '/captcha';
-    const captchaRefresh = document.getElementById('captchaRefresh');
-    const captchaImage = document.getElementById('captchaImage');
-    const captchaButtonText = document.getElementById('captchaButtonText');
-    const captchaStatus = document.getElementById('captchaStatus');
-    const captchaKey = document.getElementById('captchaKey');
-    const captchaCode = document.getElementById('captchaCode');
-    const loginSubmit = document.getElementById('loginSubmit');
+    form.addEventListener('submit', (event) => {
+        if (submitting || (captchaUrl && !captchaKey.value)) {
+            event.preventDefault();
+            return;
+        }
+        submitting = true;
+        loginSubmit.disabled = true;
+        loginSubmitText.textContent = '正在登录…';
+    });
+
+    window.addEventListener('pageshow', (event) => {
+        if (!event.persisted || !submitting) {
+            return;
+        }
+        submitting = false;
+        loginSubmitText.textContent = '登录';
+        if (captchaUrl) {
+            refreshCaptcha();
+        } else {
+            loginSubmit.disabled = false;
+        }
+    });
 
     async function refreshCaptcha() {
-        if (captchaRefresh.getAttribute('aria-disabled') === 'true') {
+        if (submitting || captchaRefresh.getAttribute('aria-disabled') === 'true') {
             return;
         }
         captchaRefresh.setAttribute('aria-disabled', 'true');
@@ -118,7 +146,6 @@
             captchaImage.hidden = false;
             captchaButtonText.hidden = true;
             captchaStatus.textContent = '验证码已更新，看不清时可再次刷新。';
-            captchaCode.value = '';
             captchaKey.value = payload.captchaKey;
             loginSubmit.disabled = false;
         } catch {
@@ -129,8 +156,10 @@
         }
     }
 
-    captchaRefresh.addEventListener('click', refreshCaptcha);
-    refreshCaptcha();
+    if (captchaUrl) {
+        captchaRefresh.addEventListener('click', refreshCaptcha);
+        refreshCaptcha();
+    }
 </script>
 </body>
 </html>

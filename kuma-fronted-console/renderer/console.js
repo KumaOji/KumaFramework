@@ -6,7 +6,7 @@ const pct = value => value == null ? '—' : Number(value).toFixed(1);
 const time = value => value ? new Date(value).toLocaleTimeString('zh-CN', {hour12:false}) : '—';
 const uptime = value => { const n = Number(value) || 0; return n >= 86400 ? `${Math.floor(n/86400)}天 ${Math.floor(n%86400/3600)}时` : n >= 3600 ? `${Math.floor(n/3600)}时 ${Math.floor(n%3600/60)}分` : `${Math.floor(n/60)}分`; };
 const badge = (text, kind = '') => `<span class="status ${kind}">${esc(text)}</span>`;
-const state = {host:null,cluster:null,projects:null,history:[],lastSample:null,page:'overview',kind:'Pod',rows:[],paused:false,busy:false,errors:{}};
+const state = {host:null,cluster:null,projects:null,history:[],lastSample:null,page:'overview',kind:'Pod',rows:[],paused:false,errors:{}};
 let pageScrollTimer;
 async function api(path, options) {
   const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), 35000);
@@ -507,16 +507,45 @@ $('discover-lab').onclick=async()=>{
   }catch(e){status.dataset.state='error';status.textContent='同步失败：'+e.message+'。请确认 Lab 已启动；内置实验仍可浏览。';}
   finally{button.disabled=false;button.textContent='同步接口';button.removeAttribute('aria-busy');}
 };
-async function refresh(){if(state.busy)return;state.busy=true;$('refresh').disabled=true;const keys=['host','cluster','projects','remote'];if(!state.networkAt||Date.now()-state.networkAt>30000){keys.push('network');state.networkAt=Date.now();}if(!state.runningAt||Date.now()-state.runningAt>10000){keys.push('running');state.runningAt=Date.now();}const results=await Promise.allSettled(keys.map(async key=>{state[key]=await api(key==='running'?'/api/projects/running':key==='network'?'/api/host/network':'/api/'+key);delete state.errors[key];}));results.forEach((r,i)=>{if(r.status==='rejected')state.errors[keys[i]]=r.reason.message;});renderHost();renderNetwork();renderCluster();renderProjects();renderServer();
+async function refreshDashboard(){
+  const keys=['host','cluster','projects','remote'];
+  const now=Date.now();
+  if(!state.networkAt||now-state.networkAt>30000){keys.push('network');state.networkAt=now;}
+  if(!state.runningAt||now-state.runningAt>10000){keys.push('running');state.runningAt=now;}
+  const results=await Promise.allSettled(keys.map(async key=>{
+    state[key]=await api(key==='running'?'/api/projects/running':key==='network'?'/api/host/network':'/api/'+key);
+    delete state.errors[key];
+  }));
+  results.forEach((result,index)=>{
+    if(result.status==='rejected')state.errors[keys[index]]=result.reason.message;
+  });
+  renderHost();renderNetwork();renderCluster();renderProjects();renderServer();
   const connectionState=state.errors.host?'offline':Object.keys(state.errors).length?'degraded':'connected';
   const connection=$('connection');
   if(connection.dataset.state!==connectionState){
     connection.dataset.state=connectionState;
     $('connection-text').textContent={offline:'本机连接异常',degraded:'部分连接异常',connected:'本机已连接'}[connectionState];
   }
-  state.busy=false;$('refresh').disabled=false;
 }
-$('refresh').onclick=refresh;
+
+let refreshRequest;
+function refresh(){
+  if(!refreshRequest){
+    refreshRequest=refreshDashboard().finally(()=>{refreshRequest=null;});
+  }
+  return refreshRequest;
+}
+
+$('refresh').onclick=async event=>{
+  const button=event.currentTarget;
+  button.disabled=true;
+  button.setAttribute('aria-busy','true');
+  try{await refresh();}
+  finally{
+    button.disabled=false;
+    button.removeAttribute('aria-busy');
+  }
+};
 $('pause').onclick=()=>{
   state.paused=!state.paused;
   const button=$('pause');

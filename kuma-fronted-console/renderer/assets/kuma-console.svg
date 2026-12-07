@@ -1,15 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="tile" x1="5" y1="5" x2="57" y2="57" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#284D5D"/>
-      <stop offset="1" stop-color="#111D30"/>
+    <linearGradient id="spine" x1="15" y1="12" x2="15" y2="52" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#27A6BB"/>
+      <stop offset="1" stop-color="#5259BF"/>
     </linearGradient>
-    <linearGradient id="ink" x1="19" y1="18" x2="44" y2="47" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#EAFBFF"/>
-      <stop offset="1" stop-color="#A4E3E5"/>
+    <linearGradient id="upper" x1="23" y1="33" x2="47" y2="12" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C45582"/>
+      <stop offset="1" stop-color="#F18F44"/>
+    </linearGradient>
+    <linearGradient id="lower" x1="22" y1="30" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5665CC"/>
+      <stop offset="1" stop-color="#2CAF91"/>
     </linearGradient>
   </defs>
-  <rect x="3" y="3" width="58" height="58" rx="14" fill="url(#tile)" stroke="#75C2CE" stroke-opacity=".66" stroke-width="1.5"/>
-  <path d="M20 19V45M39 19L23 32L39 45" stroke="url(#ink)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="48" cy="45" r="2.8" fill="#6AE0D1"/>
+  <path d="M21 32C27 29 36 21 47 12" stroke="url(#upper)" stroke-width="11" stroke-linecap="round"/>
+  <path d="M21 32C29 36 37 44 48 52" stroke="url(#lower)" stroke-width="11" stroke-linecap="round"/>
+  <path d="M15 12V52" stroke="url(#spine)" stroke-width="11.5" stroke-linecap="round"/>
+  <circle cx="52" cy="32" r="3.8" fill="#269E8A"/>
 </svg>
