@@ -10,11 +10,11 @@ if ($IncludePreview -and $Version -notin @('all', '25')) {
 $labRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $classes = Join-Path $labRoot 'build/jdk-version-lab/classes'
 New-Item -ItemType Directory -Force -Path $classes | Out-Null
-$sources = Get-ChildItem -LiteralPath (Join-Path $labRoot 'src/main/java/com/kuma/cloud/lab/jdk') -Filter '*.java' |
+$sources = Get-ChildItem -LiteralPath (Join-Path $labRoot 'src/main/java/com/kuma/cloud/lab/javacore/jdk') -Filter '*.java' |
     ForEach-Object FullName
 & javac --release 25 -encoding UTF-8 -Xlint:all -d $classes @sources
 if ($LASTEXITCODE -ne 0) { throw 'JDK25 compilation failed.' }
-& java -cp $classes com.kuma.cloud.lab.jdk.JdkVersionLearningDemo $Version
+& java -cp $classes com.kuma.cloud.lab.javacore.jdk.JdkVersionLearningDemo $Version
 if ($LASTEXITCODE -ne 0) { throw 'JDK feature experiment failed.' }
 if ($Version -in @('all', '25')) {
     & java --source 25 (Join-Path $labRoot 'examples/jdk25/CompactMain.java')

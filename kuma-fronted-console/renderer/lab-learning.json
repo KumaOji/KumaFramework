@@ -6,7 +6,7 @@
     "name": "并发与锁实验",
     "description": "可见性、原子性、CAS、锁与任务完成通知。",
     "runtime": "JDK 25 · 本机",
-    "commands": "$lab = 'kuma-project/kuma-project-lab'\nNew-Item -ItemType Directory -Force \"$lab/build/lock-lab/classes\" | Out-Null\n$sources = Get-ChildItem \"$lab/src/main/java/com/kuma/cloud/lab/lock\" -Filter '*.java' | ForEach-Object FullName\njavac --release 25 -encoding UTF-8 -d \"$lab/build/lock-lab/classes\" $sources\njava -cp \"$lab/build/lock-lab/classes\" com.kuma.cloud.lab.lock.LockLearningDemo",
+    "commands": "$lab = 'kuma-project/kuma-project-lab'\nNew-Item -ItemType Directory -Force \"$lab/build/lock-lab/classes\" | Out-Null\n$sources = Get-ChildItem \"$lab/src/main/java/com/kuma/cloud/lab/concurrent/lock\",\"$lab/src/main/java/com/kuma/cloud/lab/support/LabExperimentSupport.java\" -Filter '*.java' | ForEach-Object FullName\njavac --release 25 -encoding UTF-8 -d \"$lab/build/lock-lab/classes\" $sources\njava -cp \"$lab/build/lock-lab/classes\" com.kuma.cloud.lab.concurrent.lock.LockLearningDemo",
     "topics": [
       "volatile",
       "CAS / ABA",
@@ -18,10 +18,10 @@
       "全部五组并发检查通过；示例用于验证同步语义。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/lock/LockLearningDemo.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/lock/LockLearningDemo.java"
     ],
     "doc": "/lab-guides/memory-labs.md",
-    "mainClass": "com.kuma.cloud.lab.lock.LockLearningDemo"
+    "mainClass": "com.kuma.cloud.lab.concurrent.lock.LockLearningDemo"
   },
   {
     "kind": "learning",
@@ -30,7 +30,7 @@
     "name": "JMM 与 JVM 内存区域",
     "description": "运行锁实验、重排序统计、发布验证与内存区域观察。",
     "runtime": "JDK 25 · 本机",
-    "commands": "$lab = 'kuma-project/kuma-project-lab'\nNew-Item -ItemType Directory -Force \"$lab/build/memory-lab/classes\" | Out-Null\n$sources = Get-ChildItem \"$lab/src/main/java/com/kuma/cloud/lab/lock\",\"$lab/src/main/java/com/kuma/cloud/lab/memory\" -Filter '*.java' | ForEach-Object FullName\njavac --release 25 -encoding UTF-8 -d \"$lab/build/memory-lab/classes\" $sources\njava -cp \"$lab/build/memory-lab/classes\" com.kuma.cloud.lab.memory.MemoryLearningDemo",
+    "commands": "$lab = 'kuma-project/kuma-project-lab'\nNew-Item -ItemType Directory -Force \"$lab/build/memory-lab/classes\" | Out-Null\n$sources = Get-ChildItem \"$lab/src/main/java/com/kuma/cloud/lab/concurrent/lock\",\"$lab/src/main/java/com/kuma/cloud/lab/support/LabExperimentSupport.java\",\"$lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/MemoryLearningDemo.java\",\"$lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/JmmLesson.java\",\"$lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/JvmMemoryLesson.java\" -Filter '*.java' | ForEach-Object FullName\njavac --release 25 -encoding UTF-8 -d \"$lab/build/memory-lab/classes\" $sources\njava -cp \"$lab/build/memory-lab/classes\" com.kuma.cloud.lab.javacore.jvm.MemoryLearningDemo",
     "topics": [
       "happens-before",
       "Store buffering",
@@ -43,12 +43,12 @@
       "线程局部值与直接缓冲区检查通过；普通字段不保证出现 (0,0)。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/memory/MemoryLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/memory/JmmLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/memory/JvmMemoryLesson.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/MemoryLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/JmmLesson.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/JvmMemoryLesson.java"
     ],
     "doc": "/lab-guides/memory-labs.md",
-    "mainClass": "com.kuma.cloud.lab.memory.MemoryLearningDemo"
+    "mainClass": "com.kuma.cloud.lab.javacore.jvm.MemoryLearningDemo"
   },
   {
     "kind": "learning",
@@ -200,11 +200,11 @@
       "14个版本分组及紧凑源文件检查通过。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/jdk/JdkVersionLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jdk/JdkVersionLearningDemo.java",
       "kuma-project/kuma-project-lab/scripts/run-jdk-version-labs.ps1"
     ],
     "doc": "/lab-guides/jdk-version-labs.md",
-    "mainClass": "com.kuma.cloud.lab.jdk.JdkVersionLearningDemo"
+    "mainClass": "com.kuma.cloud.lab.javacore.jdk.JdkVersionLearningDemo"
   },
   {
     "kind": "learning",
@@ -223,10 +223,10 @@
       "所选版本的功能检查通过；版本号不是本机 JDK 的切换指令。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/jdk/EarlyJdkLessons.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jdk/EarlyJdkLessons.java"
     ],
     "doc": "/lab-guides/jdk-version-labs.md",
-    "mainClass": "com.kuma.cloud.lab.jdk.JdkVersionLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jdk.JdkVersionLearningDemo",
     "mainArgs": "8"
   },
   {
@@ -246,10 +246,10 @@
       "所选版本的功能检查通过；版本号不是本机 JDK 的切换指令。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/jdk/EarlyJdkLessons.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jdk/EarlyJdkLessons.java"
     ],
     "doc": "/lab-guides/jdk-version-labs.md",
-    "mainClass": "com.kuma.cloud.lab.jdk.JdkVersionLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jdk.JdkVersionLearningDemo",
     "mainArgs": "9"
   },
   {
@@ -268,10 +268,10 @@
       "所选版本的功能检查通过；版本号不是本机 JDK 的切换指令。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/jdk/EarlyJdkLessons.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jdk/EarlyJdkLessons.java"
     ],
     "doc": "/lab-guides/jdk-version-labs.md",
-    "mainClass": "com.kuma.cloud.lab.jdk.JdkVersionLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jdk.JdkVersionLearningDemo",
     "mainArgs": "10"
   },
   {
@@ -291,10 +291,10 @@
       "所选版本的功能检查通过；版本号不是本机 JDK 的切换指令。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/jdk/EarlyJdkLessons.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jdk/EarlyJdkLessons.java"
     ],
     "doc": "/lab-guides/jdk-version-labs.md",
-    "mainClass": "com.kuma.cloud.lab.jdk.JdkVersionLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jdk.JdkVersionLearningDemo",
     "mainArgs": "11"
   },
   {
@@ -313,10 +313,10 @@
       "所选版本的功能检查通过；版本号不是本机 JDK 的切换指令。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/jdk/EarlyJdkLessons.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jdk/EarlyJdkLessons.java"
     ],
     "doc": "/lab-guides/jdk-version-labs.md",
-    "mainClass": "com.kuma.cloud.lab.jdk.JdkVersionLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jdk.JdkVersionLearningDemo",
     "mainArgs": "12"
   },
   {
@@ -335,10 +335,10 @@
       "所选版本的功能检查通过；版本号不是本机 JDK 的切换指令。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/jdk/LanguageLessons.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jdk/LanguageLessons.java"
     ],
     "doc": "/lab-guides/jdk-version-labs.md",
-    "mainClass": "com.kuma.cloud.lab.jdk.JdkVersionLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jdk.JdkVersionLearningDemo",
     "mainArgs": "14"
   },
   {
@@ -357,10 +357,10 @@
       "所选版本的功能检查通过；版本号不是本机 JDK 的切换指令。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/jdk/LanguageLessons.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jdk/LanguageLessons.java"
     ],
     "doc": "/lab-guides/jdk-version-labs.md",
-    "mainClass": "com.kuma.cloud.lab.jdk.JdkVersionLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jdk.JdkVersionLearningDemo",
     "mainArgs": "15"
   },
   {
@@ -380,10 +380,10 @@
       "所选版本的功能检查通过；版本号不是本机 JDK 的切换指令。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/jdk/LanguageLessons.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jdk/LanguageLessons.java"
     ],
     "doc": "/lab-guides/jdk-version-labs.md",
-    "mainClass": "com.kuma.cloud.lab.jdk.JdkVersionLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jdk.JdkVersionLearningDemo",
     "mainArgs": "16"
   },
   {
@@ -402,10 +402,10 @@
       "所选版本的功能检查通过；版本号不是本机 JDK 的切换指令。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/jdk/LanguageLessons.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jdk/LanguageLessons.java"
     ],
     "doc": "/lab-guides/jdk-version-labs.md",
-    "mainClass": "com.kuma.cloud.lab.jdk.JdkVersionLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jdk.JdkVersionLearningDemo",
     "mainArgs": "17"
   },
   {
@@ -425,10 +425,10 @@
       "所选版本的功能检查通过；版本号不是本机 JDK 的切换指令。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/jdk/RecentJdkLessons.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jdk/RecentJdkLessons.java"
     ],
     "doc": "/lab-guides/jdk-version-labs.md",
-    "mainClass": "com.kuma.cloud.lab.jdk.JdkVersionLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jdk.JdkVersionLearningDemo",
     "mainArgs": "18"
   },
   {
@@ -448,10 +448,10 @@
       "所选版本的功能检查通过；版本号不是本机 JDK 的切换指令。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/jdk/RecentJdkLessons.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jdk/RecentJdkLessons.java"
     ],
     "doc": "/lab-guides/jdk-version-labs.md",
-    "mainClass": "com.kuma.cloud.lab.jdk.JdkVersionLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jdk.JdkVersionLearningDemo",
     "mainArgs": "21"
   },
   {
@@ -472,10 +472,10 @@
       "所选版本的功能检查通过；版本号不是本机 JDK 的切换指令。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/jdk/RecentJdkLessons.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jdk/RecentJdkLessons.java"
     ],
     "doc": "/lab-guides/jdk-version-labs.md",
-    "mainClass": "com.kuma.cloud.lab.jdk.JdkVersionLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jdk.JdkVersionLearningDemo",
     "mainArgs": "22"
   },
   {
@@ -494,10 +494,10 @@
       "所选版本的功能检查通过；版本号不是本机 JDK 的切换指令。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/jdk/RecentJdkLessons.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jdk/RecentJdkLessons.java"
     ],
     "doc": "/lab-guides/jdk-version-labs.md",
-    "mainClass": "com.kuma.cloud.lab.jdk.JdkVersionLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jdk.JdkVersionLearningDemo",
     "mainArgs": "24"
   },
   {
@@ -517,10 +517,10 @@
       "所选版本的功能检查通过；版本号不是本机 JDK 的切换指令。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/jdk/Jdk25Lesson.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jdk/Jdk25Lesson.java"
     ],
     "doc": "/lab-guides/jdk-version-labs.md",
-    "mainClass": "com.kuma.cloud.lab.jdk.JdkVersionLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jdk.JdkVersionLearningDemo",
     "mainArgs": "25"
   },
   {
@@ -1269,7 +1269,7 @@
     "name": "完整索引与事务实验",
     "description": "独立数据与小型线程池，返回真实逐步证据和断言；手动运行并自动清理。",
     "runtime": "JDK 25 · MySQL/InnoDB",
-    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-p0-labs-wsl.ps1 -Group mysql -Lesson all",
+    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-advanced-labs-wsl.ps1 -Group mysql -Lesson all",
     "topics": [
       "EXPLAIN",
       "MVCC",
@@ -1281,10 +1281,10 @@
       "所选实验checks全部为true；详见教程中的实际值与边界。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/p0/MysqlAdvancedLearningDemo.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/mysql/MysqlAdvancedLearningDemo.java"
     ],
-    "doc": "/lab-guides/p0-advanced-labs.md",
-    "mainClass": "com.kuma.cloud.lab.p0.MysqlAdvancedLearningDemo",
+    "doc": "/lab-guides/advanced-labs.md",
+    "mainClass": "com.kuma.cloud.lab.mysql.MysqlAdvancedLearningDemo",
     "mainArgs": "all"
   },
   {
@@ -1294,7 +1294,7 @@
     "name": "联合索引、覆盖与回表",
     "description": "独立数据与小型线程池，返回真实逐步证据和断言；手动运行并自动清理。",
     "runtime": "JDK 25 · MySQL/InnoDB",
-    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-p0-labs-wsl.ps1 -Group mysql -Lesson indexes",
+    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-advanced-labs-wsl.ps1 -Group mysql -Lesson indexes",
     "topics": [
       "EXPLAIN",
       "最左前缀",
@@ -1305,10 +1305,10 @@
       "所选实验checks全部为true；详见教程中的实际值与边界。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/p0/MysqlAdvancedLearningDemo.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/mysql/MysqlAdvancedLearningDemo.java"
     ],
-    "doc": "/lab-guides/p0-advanced-labs.md",
-    "mainClass": "com.kuma.cloud.lab.p0.MysqlAdvancedLearningDemo",
+    "doc": "/lab-guides/advanced-labs.md",
+    "mainClass": "com.kuma.cloud.lab.mysql.MysqlAdvancedLearningDemo",
     "mainArgs": "indexes"
   },
   {
@@ -1318,7 +1318,7 @@
     "name": "RC/RR 与 MVCC",
     "description": "独立数据与小型线程池，返回真实逐步证据和断言；手动运行并自动清理。",
     "runtime": "JDK 25 · MySQL/InnoDB",
-    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-p0-labs-wsl.ps1 -Group mysql -Lesson isolation",
+    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-advanced-labs-wsl.ps1 -Group mysql -Lesson isolation",
     "topics": [
       "快照读",
       "当前读",
@@ -1328,10 +1328,10 @@
       "所选实验checks全部为true；详见教程中的实际值与边界。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/p0/MysqlAdvancedLearningDemo.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/mysql/MysqlAdvancedLearningDemo.java"
     ],
-    "doc": "/lab-guides/p0-advanced-labs.md",
-    "mainClass": "com.kuma.cloud.lab.p0.MysqlAdvancedLearningDemo",
+    "doc": "/lab-guides/advanced-labs.md",
+    "mainClass": "com.kuma.cloud.lab.mysql.MysqlAdvancedLearningDemo",
     "mainArgs": "isolation"
   },
   {
@@ -1341,7 +1341,7 @@
     "name": "行锁与间隙锁",
     "description": "独立数据与小型线程池，返回真实逐步证据和断言；手动运行并自动清理。",
     "runtime": "JDK 25 · MySQL/InnoDB",
-    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-p0-labs-wsl.ps1 -Group mysql -Lesson locks",
+    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-advanced-labs-wsl.ps1 -Group mysql -Lesson locks",
     "topics": [
       "FOR UPDATE",
       "1205超时",
@@ -1351,10 +1351,10 @@
       "所选实验checks全部为true；详见教程中的实际值与边界。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/p0/MysqlAdvancedLearningDemo.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/mysql/MysqlAdvancedLearningDemo.java"
     ],
-    "doc": "/lab-guides/p0-advanced-labs.md",
-    "mainClass": "com.kuma.cloud.lab.p0.MysqlAdvancedLearningDemo",
+    "doc": "/lab-guides/advanced-labs.md",
+    "mainClass": "com.kuma.cloud.lab.mysql.MysqlAdvancedLearningDemo",
     "mainArgs": "locks"
   },
   {
@@ -1364,7 +1364,7 @@
     "name": "真实 InnoDB 死锁",
     "description": "独立数据与小型线程池，返回真实逐步证据和断言；手动运行并自动清理。",
     "runtime": "JDK 25 · MySQL/InnoDB",
-    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-p0-labs-wsl.ps1 -Group mysql -Lesson deadlock",
+    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-advanced-labs-wsl.ps1 -Group mysql -Lesson deadlock",
     "topics": [
       "交叉持锁",
       "1213牺牲者",
@@ -1374,10 +1374,10 @@
       "所选实验checks全部为true；详见教程中的实际值与边界。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/p0/MysqlAdvancedLearningDemo.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/mysql/MysqlAdvancedLearningDemo.java"
     ],
-    "doc": "/lab-guides/p0-advanced-labs.md",
-    "mainClass": "com.kuma.cloud.lab.p0.MysqlAdvancedLearningDemo",
+    "doc": "/lab-guides/advanced-labs.md",
+    "mainClass": "com.kuma.cloud.lab.mysql.MysqlAdvancedLearningDemo",
     "mainArgs": "deadlock"
   },
   {
@@ -1387,7 +1387,7 @@
     "name": "Spring 事务传播与失效",
     "description": "独立数据与小型线程池，返回真实逐步证据和断言；手动运行并自动清理。",
     "runtime": "JDK 25 · MySQL/InnoDB",
-    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-p0-labs-wsl.ps1 -Group mysql -Lesson propagation",
+    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-advanced-labs-wsl.ps1 -Group mysql -Lesson propagation",
     "topics": [
       "REQUIRED",
       "REQUIRES_NEW",
@@ -1401,10 +1401,10 @@
       "所选实验checks全部为true；详见教程中的实际值与边界。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/p0/MysqlAdvancedLearningDemo.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/mysql/MysqlAdvancedLearningDemo.java"
     ],
-    "doc": "/lab-guides/p0-advanced-labs.md",
-    "mainClass": "com.kuma.cloud.lab.p0.MysqlAdvancedLearningDemo",
+    "doc": "/lab-guides/advanced-labs.md",
+    "mainClass": "com.kuma.cloud.lab.mysql.MysqlAdvancedLearningDemo",
     "mainArgs": "propagation"
   },
   {
@@ -1414,7 +1414,7 @@
     "name": "丢失更新与版本冲突控制",
     "description": "独立数据与小型线程池，返回真实逐步证据和断言；手动运行并自动清理。",
     "runtime": "JDK 25 · MySQL/InnoDB",
-    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-p0-labs-wsl.ps1 -Group mysql -Lesson optimistic",
+    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-advanced-labs-wsl.ps1 -Group mysql -Lesson optimistic",
     "topics": [
       "双连接交错",
       "version",
@@ -1426,10 +1426,10 @@
       "所选实验checks全部为true；详见教程中的实际值与边界。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/p0/MysqlAdvancedLearningDemo.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/mysql/MysqlAdvancedLearningDemo.java"
     ],
-    "doc": "/lab-guides/p0-advanced-labs.md",
-    "mainClass": "com.kuma.cloud.lab.p0.MysqlAdvancedLearningDemo",
+    "doc": "/lab-guides/advanced-labs.md",
+    "mainClass": "com.kuma.cloud.lab.mysql.MysqlAdvancedLearningDemo",
     "mainArgs": "optimistic"
   },
   {
@@ -1439,7 +1439,7 @@
     "name": "完整缓存与锁实验",
     "description": "独立数据与小型线程池，返回真实逐步证据和断言；手动运行并自动清理。",
     "runtime": "JDK 25 · Redis · 缓存项需MySQL",
-    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-p0-labs-wsl.ps1 -Group redis -Lesson all",
+    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-advanced-labs-wsl.ps1 -Group redis -Lesson all",
     "topics": [
       "穿透/击穿/雪崩",
       "一致性",
@@ -1450,10 +1450,10 @@
       "所选实验checks全部为true；详见教程中的实际值与边界。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/p0/RedisAdvancedLearningDemo.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/redis/RedisAdvancedLearningDemo.java"
     ],
-    "doc": "/lab-guides/p0-advanced-labs.md",
-    "mainClass": "com.kuma.cloud.lab.p0.RedisAdvancedLearningDemo",
+    "doc": "/lab-guides/advanced-labs.md",
+    "mainClass": "com.kuma.cloud.lab.redis.RedisAdvancedLearningDemo",
     "mainArgs": "all"
   },
   {
@@ -1463,7 +1463,7 @@
     "name": "空值缓存与热点互斥重建",
     "description": "独立数据与小型线程池，返回真实逐步证据和断言；手动运行并自动清理。",
     "runtime": "JDK 25 · Redis · 缓存项需MySQL",
-    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-p0-labs-wsl.ps1 -Group redis -Lesson cache",
+    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-advanced-labs-wsl.ps1 -Group redis -Lesson cache",
     "topics": [
       "真实MySQL回源",
       "6并发",
@@ -1473,10 +1473,10 @@
       "所选实验checks全部为true；详见教程中的实际值与边界。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/p0/RedisAdvancedLearningDemo.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/redis/RedisAdvancedLearningDemo.java"
     ],
-    "doc": "/lab-guides/p0-advanced-labs.md",
-    "mainClass": "com.kuma.cloud.lab.p0.RedisAdvancedLearningDemo",
+    "doc": "/lab-guides/advanced-labs.md",
+    "mainClass": "com.kuma.cloud.lab.redis.RedisAdvancedLearningDemo",
     "mainArgs": "cache"
   },
   {
@@ -1486,7 +1486,7 @@
     "name": "集中到期与错峰TTL",
     "description": "独立数据与小型线程池，返回真实逐步证据和断言；手动运行并自动清理。",
     "runtime": "JDK 25 · Redis · 缓存项需MySQL",
-    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-p0-labs-wsl.ps1 -Group redis -Lesson avalanche",
+    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-advanced-labs-wsl.ps1 -Group redis -Lesson avalanche",
     "topics": [
       "真实过期",
       "首波失效",
@@ -1496,10 +1496,10 @@
       "所选实验checks全部为true；详见教程中的实际值与边界。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/p0/RedisAdvancedLearningDemo.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/redis/RedisAdvancedLearningDemo.java"
     ],
-    "doc": "/lab-guides/p0-advanced-labs.md",
-    "mainClass": "com.kuma.cloud.lab.p0.RedisAdvancedLearningDemo",
+    "doc": "/lab-guides/advanced-labs.md",
+    "mainClass": "com.kuma.cloud.lab.redis.RedisAdvancedLearningDemo",
     "mainArgs": "avalanche"
   },
   {
@@ -1509,7 +1509,7 @@
     "name": "旧值回填与数据库缓存一致性",
     "description": "独立数据与小型线程池，返回真实逐步证据和断言；手动运行并自动清理。",
     "runtime": "JDK 25 · Redis · 缓存项需MySQL",
-    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-p0-labs-wsl.ps1 -Group redis -Lesson consistency",
+    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-advanced-labs-wsl.ps1 -Group redis -Lesson consistency",
     "topics": [
       "真实MySQL/Redis",
       "固定交错",
@@ -1519,10 +1519,10 @@
       "所选实验checks全部为true；详见教程中的实际值与边界。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/p0/RedisAdvancedLearningDemo.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/redis/RedisAdvancedLearningDemo.java"
     ],
-    "doc": "/lab-guides/p0-advanced-labs.md",
-    "mainClass": "com.kuma.cloud.lab.p0.RedisAdvancedLearningDemo",
+    "doc": "/lab-guides/advanced-labs.md",
+    "mainClass": "com.kuma.cloud.lab.redis.RedisAdvancedLearningDemo",
     "mainArgs": "consistency"
   },
   {
@@ -1532,7 +1532,7 @@
     "name": "租约、误释放与续期",
     "description": "独立数据与小型线程池，返回真实逐步证据和断言；手动运行并自动清理。",
     "runtime": "JDK 25 · Redis · 缓存项需MySQL",
-    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-p0-labs-wsl.ps1 -Group redis -Lesson locks",
+    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-advanced-labs-wsl.ps1 -Group redis -Lesson locks",
     "topics": [
       "SET NX",
       "token校验",
@@ -1543,10 +1543,10 @@
       "所选实验checks全部为true；详见教程中的实际值与边界。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/p0/RedisAdvancedLearningDemo.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/redis/RedisAdvancedLearningDemo.java"
     ],
-    "doc": "/lab-guides/p0-advanced-labs.md",
-    "mainClass": "com.kuma.cloud.lab.p0.RedisAdvancedLearningDemo",
+    "doc": "/lab-guides/advanced-labs.md",
+    "mainClass": "com.kuma.cloud.lab.redis.RedisAdvancedLearningDemo",
     "mainArgs": "locks"
   },
   {
@@ -1556,7 +1556,7 @@
     "name": "Lua并发库存扣减",
     "description": "独立数据与小型线程池，返回真实逐步证据和断言；手动运行并自动清理。",
     "runtime": "JDK 25 · Redis · 缓存项需MySQL",
-    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-p0-labs-wsl.ps1 -Group redis -Lesson lua",
+    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-advanced-labs-wsl.ps1 -Group redis -Lesson lua",
     "topics": [
       "原子检查扣减",
       "12请求",
@@ -1566,10 +1566,10 @@
       "所选实验checks全部为true；详见教程中的实际值与边界。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/p0/RedisAdvancedLearningDemo.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/redis/RedisAdvancedLearningDemo.java"
     ],
-    "doc": "/lab-guides/p0-advanced-labs.md",
-    "mainClass": "com.kuma.cloud.lab.p0.RedisAdvancedLearningDemo",
+    "doc": "/lab-guides/advanced-labs.md",
+    "mainClass": "com.kuma.cloud.lab.redis.RedisAdvancedLearningDemo",
     "mainArgs": "lua"
   },
   {
@@ -1579,7 +1579,7 @@
     "name": "陈旧持有者与下游写入屏障",
     "description": "独立数据与小型线程池，返回真实逐步证据和断言；手动运行并自动清理。",
     "runtime": "JDK 25 · Redis · 缓存项需MySQL",
-    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-p0-labs-wsl.ps1 -Group redis -Lesson fencing",
+    "commands": "powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-advanced-labs-wsl.ps1 -Group redis -Lesson fencing",
     "topics": [
       "租约失效",
       "fencing token",
@@ -1591,10 +1591,10 @@
       "所选实验checks全部为true；详见教程中的实际值与边界。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/p0/RedisAdvancedLearningDemo.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/redis/RedisAdvancedLearningDemo.java"
     ],
-    "doc": "/lab-guides/p0-advanced-labs.md",
-    "mainClass": "com.kuma.cloud.lab.p0.RedisAdvancedLearningDemo",
+    "doc": "/lab-guides/advanced-labs.md",
+    "mainClass": "com.kuma.cloud.lab.redis.RedisAdvancedLearningDemo",
     "mainArgs": "fencing"
   },
   {
@@ -1604,7 +1604,7 @@
     "name": "完整线程池与异步实验",
     "description": "独立数据与小型线程池，返回真实逐步证据和断言；手动运行并自动清理。",
     "runtime": "JDK 25 · 无需中间件",
-    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:threadPoolLab -Pp0Lesson=all",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:threadPoolLab -PadvancedLabLesson=all",
     "topics": [
       "队列",
       "拒绝",
@@ -1617,10 +1617,10 @@
       "所选实验checks全部为true；详见教程中的实际值与边界。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/p0/ThreadPoolLearningDemo.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/pool/ThreadPoolLearningDemo.java"
     ],
-    "doc": "/lab-guides/p0-advanced-labs.md",
-    "mainClass": "com.kuma.cloud.lab.p0.ThreadPoolLearningDemo",
+    "doc": "/lab-guides/advanced-labs.md",
+    "mainClass": "com.kuma.cloud.lab.concurrent.pool.ThreadPoolLearningDemo",
     "mainArgs": "all"
   },
   {
@@ -1630,7 +1630,7 @@
     "name": "有界队列与拒绝策略",
     "description": "独立数据与小型线程池，返回真实逐步证据和断言；手动运行并自动清理。",
     "runtime": "JDK 25 · 无需中间件",
-    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:threadPoolLab -Pp0Lesson=queue",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:threadPoolLab -PadvancedLabLesson=queue",
     "topics": [
       "AbortPolicy",
       "CallerRunsPolicy",
@@ -1640,10 +1640,10 @@
       "所选实验checks全部为true；详见教程中的实际值与边界。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/p0/ThreadPoolLearningDemo.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/pool/ThreadPoolLearningDemo.java"
     ],
-    "doc": "/lab-guides/p0-advanced-labs.md",
-    "mainClass": "com.kuma.cloud.lab.p0.ThreadPoolLearningDemo",
+    "doc": "/lab-guides/advanced-labs.md",
+    "mainClass": "com.kuma.cloud.lab.concurrent.pool.ThreadPoolLearningDemo",
     "mainArgs": "queue"
   },
   {
@@ -1653,7 +1653,7 @@
     "name": "execute / submit 异常差异",
     "description": "独立数据与小型线程池，返回真实逐步证据和断言；手动运行并自动清理。",
     "runtime": "JDK 25 · 无需中间件",
-    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:threadPoolLab -Pp0Lesson=exceptions",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:threadPoolLab -PadvancedLabLesson=exceptions",
     "topics": [
       "UncaughtExceptionHandler",
       "ExecutionException"
@@ -1662,10 +1662,10 @@
       "所选实验checks全部为true；详见教程中的实际值与边界。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/p0/ThreadPoolLearningDemo.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/pool/ThreadPoolLearningDemo.java"
     ],
-    "doc": "/lab-guides/p0-advanced-labs.md",
-    "mainClass": "com.kuma.cloud.lab.p0.ThreadPoolLearningDemo",
+    "doc": "/lab-guides/advanced-labs.md",
+    "mainClass": "com.kuma.cloud.lab.concurrent.pool.ThreadPoolLearningDemo",
     "mainArgs": "exceptions"
   },
   {
@@ -1675,7 +1675,7 @@
     "name": "等待超时与任务取消",
     "description": "独立数据与小型线程池，返回真实逐步证据和断言；手动运行并自动清理。",
     "runtime": "JDK 25 · 无需中间件",
-    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:threadPoolLab -Pp0Lesson=cancellation",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:threadPoolLab -PadvancedLabLesson=cancellation",
     "topics": [
       "get(timeout)",
       "cancel(true)",
@@ -1685,10 +1685,10 @@
       "所选实验checks全部为true；详见教程中的实际值与边界。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/p0/ThreadPoolLearningDemo.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/pool/ThreadPoolLearningDemo.java"
     ],
-    "doc": "/lab-guides/p0-advanced-labs.md",
-    "mainClass": "com.kuma.cloud.lab.p0.ThreadPoolLearningDemo",
+    "doc": "/lab-guides/advanced-labs.md",
+    "mainClass": "com.kuma.cloud.lab.concurrent.pool.ThreadPoolLearningDemo",
     "mainArgs": "cancellation"
   },
   {
@@ -1698,7 +1698,7 @@
     "name": "嵌套等待饥饿与异步组合",
     "description": "独立数据与小型线程池，返回真实逐步证据和断言；手动运行并自动清理。",
     "runtime": "JDK 25 · 无需中间件",
-    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:threadPoolLab -Pp0Lesson=starvation",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:threadPoolLab -PadvancedLabLesson=starvation",
     "topics": [
       "单线程池",
       "CompletableFuture",
@@ -1708,10 +1708,10 @@
       "所选实验checks全部为true；详见教程中的实际值与边界。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/p0/ThreadPoolLearningDemo.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/pool/ThreadPoolLearningDemo.java"
     ],
-    "doc": "/lab-guides/p0-advanced-labs.md",
-    "mainClass": "com.kuma.cloud.lab.p0.ThreadPoolLearningDemo",
+    "doc": "/lab-guides/advanced-labs.md",
+    "mainClass": "com.kuma.cloud.lab.concurrent.pool.ThreadPoolLearningDemo",
     "mainArgs": "starvation"
   },
   {
@@ -1721,7 +1721,7 @@
     "name": "ThreadLocal / MDC 传递与清理",
     "description": "独立数据与小型线程池，返回真实逐步证据和断言；手动运行并自动清理。",
     "runtime": "JDK 25 · 无需中间件",
-    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:threadPoolLab -Pp0Lesson=context",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:threadPoolLab -PadvancedLabLesson=context",
     "topics": [
       "线程复用残留",
       "提交时快照",
@@ -1731,10 +1731,10 @@
       "所选实验checks全部为true；详见教程中的实际值与边界。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/p0/ThreadPoolLearningDemo.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/pool/ThreadPoolLearningDemo.java"
     ],
-    "doc": "/lab-guides/p0-advanced-labs.md",
-    "mainClass": "com.kuma.cloud.lab.p0.ThreadPoolLearningDemo",
+    "doc": "/lab-guides/advanced-labs.md",
+    "mainClass": "com.kuma.cloud.lab.concurrent.pool.ThreadPoolLearningDemo",
     "mainArgs": "context"
   },
   {
@@ -1744,7 +1744,7 @@
     "name": "慢依赖隔离与超时预算",
     "description": "独立数据与小型线程池，返回真实逐步证据和断言；手动运行并自动清理。",
     "runtime": "JDK 25 · 无需中间件",
-    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:threadPoolLab -Pp0Lesson=bulkhead",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:threadPoolLab -PadvancedLabLesson=bulkhead",
     "topics": [
       "共享池阻塞",
       "bulkhead",
@@ -1756,10 +1756,10 @@
       "所选实验checks全部为true；详见教程中的实际值与边界。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/p0/ThreadPoolLearningDemo.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/pool/ThreadPoolLearningDemo.java"
     ],
-    "doc": "/lab-guides/p0-advanced-labs.md",
-    "mainClass": "com.kuma.cloud.lab.p0.ThreadPoolLearningDemo",
+    "doc": "/lab-guides/advanced-labs.md",
+    "mainClass": "com.kuma.cloud.lab.concurrent.pool.ThreadPoolLearningDemo",
     "mainArgs": "bulkhead"
   },
   {
@@ -1767,12 +1767,15 @@
     "id": "java-basics-all",
     "group": "Java 语法与对象基础",
     "name": "Java 基础完整实验",
-    "description": "串联语法、volatile、对象、Mark Word、类加载、继承、抽象类、对象初始化和值传递。",
+    "description": "串联语法、线程、线程池、Future、volatile、对象、Mark Word、类加载、继承、抽象类、对象初始化和值传递。",
     "runtime": "JDK 25 · Gradle · 无需中间件",
     "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaBasicsLab -PjavaBasicsLesson=all",
     "topics": [
       "Java 基础",
       "语法",
+      "线程",
+      "线程池",
+      "Future",
       "volatile",
       "对象",
       "Mark Word",
@@ -1783,19 +1786,20 @@
       "值传递"
     ],
     "expected": [
-      "九组实验全部通过，最后输出 Java basics: all passed。"
+      "十二组实验全部通过，最后输出 Java basics: all passed。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/JavaBasicsLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/SyntaxLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/VolatileLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ObjectLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/MarkWordLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ClassLoadingLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ObjectSemanticsLessons.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/basics/JavaBasicsLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/basics/SyntaxLesson.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ThreadBasicsLesson.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/VolatileLesson.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/basics/ObjectLesson.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/MarkWordLesson.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/ClassLoadingLesson.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/basics/ObjectSemanticsLessons.java"
     ],
     "doc": "/lab-guides/java-basics-labs.md",
-    "mainClass": "com.kuma.cloud.lab.basics.JavaBasicsLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.basics.JavaBasicsLearningDemo",
     "mainArgs": "all"
   },
   {
@@ -1824,17 +1828,94 @@
       "资源逆序关闭，主异常保留两个 suppressed 异常。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/JavaBasicsLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/SyntaxLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/VolatileLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ObjectLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/MarkWordLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ClassLoadingLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ObjectSemanticsLessons.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/basics/SyntaxLesson.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/basics/JavaBasicsLearningDemo.java"
     ],
     "doc": "/lab-guides/java-basics-labs.md",
-    "mainClass": "com.kuma.cloud.lab.basics.JavaBasicsLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.basics.JavaBasicsLearningDemo",
     "mainArgs": "syntax"
+  },
+  {
+    "kind": "learning",
+    "id": "java-basics-threads",
+    "group": "Java 语法与对象基础",
+    "name": "Thread 基础：三种启动写法",
+    "description": "对照继承 Thread、传入 Runnable、用 FutureTask 包装 Callable 三种写法。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaBasicsLab -PjavaBasicsLesson=threads",
+    "topics": [
+      "Thread",
+      "start",
+      "run",
+      "join",
+      "Runnable",
+      "Callable",
+      "FutureTask"
+    ],
+    "expected": [
+      "直接调用 run 在调用方执行，start 后在新线程执行。Callable 的结果为 42。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ThreadBasicsLesson.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/basics/JavaBasicsLearningDemo.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.javacore.basics.JavaBasicsLearningDemo",
+    "mainArgs": "threads"
+  },
+  {
+    "kind": "learning",
+    "id": "java-basics-threadpool",
+    "group": "Java 语法与对象基础",
+    "name": "线程池基础：定义和提交任务",
+    "description": "创建线程池，声明 Runnable 和 Callable，用 execute 或 submit 提交任务。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaBasicsLab -PjavaBasicsLesson=threadpool",
+    "topics": [
+      "ExecutorService",
+      "Executors",
+      "execute",
+      "submit",
+      "Runnable",
+      "Callable"
+    ],
+    "expected": [
+      "单工作线程按提交顺序执行任务。Runnable 的 Future 结果为 null，Callable 返回 2。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ThreadBasicsLesson.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/basics/JavaBasicsLearningDemo.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.javacore.basics.JavaBasicsLearningDemo",
+    "mainArgs": "threadpool"
+  },
+  {
+    "kind": "learning",
+    "id": "java-basics-future",
+    "group": "Java 语法与对象基础",
+    "name": "Future 基础：等待结果与转换",
+    "description": "使用 Future.get、直接执行 FutureTask、通过 CompletableFuture.thenApply 转换结果。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaBasicsLab -PjavaBasicsLesson=future",
+    "topics": [
+      "Future",
+      "FutureTask",
+      "CompletableFuture",
+      "get",
+      "supplyAsync",
+      "thenApply"
+    ],
+    "expected": [
+      "三种用法依次取得 21、42、42。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ThreadBasicsLesson.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/basics/JavaBasicsLearningDemo.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.javacore.basics.JavaBasicsLearningDemo",
+    "mainArgs": "future"
   },
   {
     "kind": "learning",
@@ -1857,16 +1938,11 @@
       "显式拆分读写并用屏障固定交错，不将自然调度概率作为断言。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/JavaBasicsLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/SyntaxLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/VolatileLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ObjectLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/MarkWordLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ClassLoadingLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ObjectSemanticsLessons.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/VolatileLesson.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/basics/JavaBasicsLearningDemo.java"
     ],
     "doc": "/lab-guides/java-basics-labs.md",
-    "mainClass": "com.kuma.cloud.lab.basics.JavaBasicsLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.basics.JavaBasicsLearningDemo",
     "mainArgs": "volatile"
   },
   {
@@ -1892,16 +1968,11 @@
       "HashSet 去重；共享集合发生变化，复制集合保持原内容。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/JavaBasicsLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/SyntaxLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/VolatileLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ObjectLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/MarkWordLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ClassLoadingLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ObjectSemanticsLessons.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/basics/ObjectLesson.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/basics/JavaBasicsLearningDemo.java"
     ],
     "doc": "/lab-guides/java-basics-labs.md",
-    "mainClass": "com.kuma.cloud.lab.basics.JavaBasicsLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.basics.JavaBasicsLearningDemo",
     "mainArgs": "objects"
   },
   {
@@ -1926,16 +1997,11 @@
       "持锁检查与 identity hash 稳定性通过；头部尺寸及位模式不固定断言，JOL 警告见教程。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/JavaBasicsLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/SyntaxLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/VolatileLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ObjectLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/MarkWordLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ClassLoadingLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ObjectSemanticsLessons.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/MarkWordLesson.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/basics/JavaBasicsLearningDemo.java"
     ],
     "doc": "/lab-guides/java-basics-labs.md",
-    "mainClass": "com.kuma.cloud.lab.basics.JavaBasicsLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.basics.JavaBasicsLearningDemo",
     "mainArgs": "markword"
   },
   {
@@ -1960,16 +2026,11 @@
       "两次实例构造执行完整实例顺序；不同 defining loader 的同名类不可赋值。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/JavaBasicsLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/SyntaxLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/VolatileLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ObjectLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/MarkWordLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ClassLoadingLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ObjectSemanticsLessons.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/ClassLoadingLesson.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/basics/JavaBasicsLearningDemo.java"
     ],
     "doc": "/lab-guides/java-basics-labs.md",
-    "mainClass": "com.kuma.cloud.lab.basics.JavaBasicsLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.basics.JavaBasicsLearningDemo",
     "mainArgs": "classloading"
   },
   {
@@ -1995,16 +2056,11 @@
       "重载签名按编译期类型选择；非法向下转型抛出预期 ClassCastException。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/JavaBasicsLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/SyntaxLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/VolatileLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ObjectLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/MarkWordLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ClassLoadingLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ObjectSemanticsLessons.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/basics/ObjectSemanticsLessons.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/basics/JavaBasicsLearningDemo.java"
     ],
     "doc": "/lab-guides/java-basics-labs.md",
-    "mainClass": "com.kuma.cloud.lab.basics.JavaBasicsLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.basics.JavaBasicsLearningDemo",
     "mainArgs": "inheritance"
   },
   {
@@ -2029,16 +2085,11 @@
       "反射确认抽象修饰符；不能直接实例化等编译期约束见教程反例。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/JavaBasicsLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/SyntaxLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/VolatileLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ObjectLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/MarkWordLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ClassLoadingLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ObjectSemanticsLessons.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/basics/ObjectSemanticsLessons.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/basics/JavaBasicsLearningDemo.java"
     ],
     "doc": "/lab-guides/java-basics-labs.md",
-    "mainClass": "com.kuma.cloud.lab.basics.JavaBasicsLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.basics.JavaBasicsLearningDemo",
     "mainArgs": "abstract"
   },
   {
@@ -2063,16 +2114,11 @@
       "第二次构造不执行static；this链不重复执行字段和实例块。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/JavaBasicsLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/SyntaxLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/VolatileLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ObjectLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/MarkWordLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ClassLoadingLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ObjectSemanticsLessons.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/basics/ObjectSemanticsLessons.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/basics/JavaBasicsLearningDemo.java"
     ],
     "doc": "/lab-guides/java-basics-labs.md",
-    "mainClass": "com.kuma.cloud.lab.basics.JavaBasicsLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.basics.JavaBasicsLearningDemo",
     "mainArgs": "initialization"
   },
   {
@@ -2097,16 +2143,11 @@
       "交换形参不能交换调用方变量；返回新值后可由调用方显式接收。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/JavaBasicsLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/SyntaxLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/VolatileLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ObjectLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/MarkWordLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ClassLoadingLesson.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/basics/ObjectSemanticsLessons.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/basics/ObjectSemanticsLessons.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/basics/JavaBasicsLearningDemo.java"
     ],
     "doc": "/lab-guides/java-basics-labs.md",
-    "mainClass": "com.kuma.cloud.lab.basics.JavaBasicsLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.basics.JavaBasicsLearningDemo",
     "mainArgs": "passing"
   },
   {
@@ -2130,7 +2171,7 @@
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrencyLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/LockExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/lock/LockExperiments.java",
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrentExperiments.java"
     ],
     "doc": "/lab-guides/java-concurrency-labs.md",
@@ -2159,7 +2200,7 @@
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrencyLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/LockExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/lock/LockExperiments.java",
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrentExperiments.java"
     ],
     "doc": "/lab-guides/java-concurrency-labs.md",
@@ -2187,7 +2228,7 @@
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrencyLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/LockExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/lock/LockExperiments.java",
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrentExperiments.java"
     ],
     "doc": "/lab-guides/java-concurrency-labs.md",
@@ -2214,7 +2255,7 @@
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrencyLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/LockExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/lock/LockExperiments.java",
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrentExperiments.java"
     ],
     "doc": "/lab-guides/java-concurrency-labs.md",
@@ -2242,7 +2283,7 @@
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrencyLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/LockExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/lock/LockExperiments.java",
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrentExperiments.java"
     ],
     "doc": "/lab-guides/java-concurrency-labs.md",
@@ -2270,7 +2311,7 @@
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrencyLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/LockExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/lock/LockExperiments.java",
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrentExperiments.java"
     ],
     "doc": "/lab-guides/java-concurrency-labs.md",
@@ -2297,7 +2338,7 @@
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrencyLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/LockExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/lock/LockExperiments.java",
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrentExperiments.java"
     ],
     "doc": "/lab-guides/java-concurrency-labs.md",
@@ -2324,7 +2365,7 @@
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrencyLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/LockExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/lock/LockExperiments.java",
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrentExperiments.java"
     ],
     "doc": "/lab-guides/java-concurrency-labs.md",
@@ -2351,7 +2392,7 @@
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrencyLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/LockExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/lock/LockExperiments.java",
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrentExperiments.java"
     ],
     "doc": "/lab-guides/java-concurrency-labs.md",
@@ -2378,7 +2419,7 @@
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrencyLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/LockExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/lock/LockExperiments.java",
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrentExperiments.java"
     ],
     "doc": "/lab-guides/java-concurrency-labs.md",
@@ -2406,7 +2447,7 @@
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrencyLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/LockExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/lock/LockExperiments.java",
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrentExperiments.java"
     ],
     "doc": "/lab-guides/java-concurrency-labs.md",
@@ -2433,7 +2474,7 @@
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrencyLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/LockExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/lock/LockExperiments.java",
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrentExperiments.java"
     ],
     "doc": "/lab-guides/java-concurrency-labs.md",
@@ -2461,7 +2502,7 @@
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrencyLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/LockExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/lock/LockExperiments.java",
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrentExperiments.java"
     ],
     "doc": "/lab-guides/java-concurrency-labs.md",
@@ -2490,7 +2531,7 @@
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrencyLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/LockExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/lock/LockExperiments.java",
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrentExperiments.java"
     ],
     "doc": "/lab-guides/java-concurrency-labs.md",
@@ -2517,7 +2558,7 @@
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrencyLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/LockExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/lock/LockExperiments.java",
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrentExperiments.java"
     ],
     "doc": "/lab-guides/java-concurrency-labs.md",
@@ -2542,14 +2583,14 @@
       "十二项实验通过，输出 Java runtime: all passed；连接池使用独立入口。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/RuntimeLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/LoaderExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/MemoryExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/CpuExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/PoolExperiments.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/RuntimeLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/LoaderExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/MemoryExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/CpuExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/pool/PoolExperiments.java"
     ],
     "doc": "/lab-guides/runtime-resource-labs.md",
-    "mainClass": "com.kuma.cloud.lab.runtime.RuntimeLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jvm.RuntimeLearningDemo",
     "mainArgs": "all"
   },
   {
@@ -2570,14 +2611,14 @@
       "初始化失败、加载器隔离与上下文资源三项通过。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/RuntimeLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/LoaderExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/MemoryExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/CpuExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/PoolExperiments.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/RuntimeLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/LoaderExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/MemoryExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/CpuExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/pool/PoolExperiments.java"
     ],
     "doc": "/lab-guides/runtime-resource-labs.md",
-    "mainClass": "com.kuma.cloud.lab.runtime.RuntimeLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jvm.RuntimeLearningDemo",
     "mainArgs": "classloading"
   },
   {
@@ -2598,14 +2639,14 @@
       "仅加载不执行static；首次初始化抛ExceptionInInitializerError，后续抛NoClassDefFoundError，初始化只尝试一次。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/RuntimeLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/LoaderExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/MemoryExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/CpuExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/PoolExperiments.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/RuntimeLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/LoaderExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/MemoryExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/CpuExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/pool/PoolExperiments.java"
     ],
     "doc": "/lab-guides/runtime-resource-labs.md",
-    "mainClass": "com.kuma.cloud.lab.runtime.RuntimeLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jvm.RuntimeLearningDemo",
     "mainArgs": "loader-failure"
   },
   {
@@ -2627,14 +2668,14 @@
       "同一加载器缓存Class；不同加载器的同名类不可赋值；String仍委派；缺失类抛预期异常。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/RuntimeLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/LoaderExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/MemoryExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/CpuExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/PoolExperiments.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/RuntimeLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/LoaderExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/MemoryExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/CpuExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/pool/PoolExperiments.java"
     ],
     "doc": "/lab-guides/runtime-resource-labs.md",
-    "mainClass": "com.kuma.cloud.lab.runtime.RuntimeLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jvm.RuntimeLearningDemo",
     "mainArgs": "loader-identity"
   },
   {
@@ -2656,14 +2697,14 @@
       "显式使用TCCL读取临时隔离资源，finally恢复原加载器并删除实验临时文件。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/RuntimeLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/LoaderExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/MemoryExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/CpuExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/PoolExperiments.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/RuntimeLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/LoaderExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/MemoryExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/CpuExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/pool/PoolExperiments.java"
     ],
     "doc": "/lab-guides/runtime-resource-labs.md",
-    "mainClass": "com.kuma.cloud.lab.runtime.RuntimeLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jvm.RuntimeLearningDemo",
     "mainArgs": "loader-context"
   },
   {
@@ -2685,14 +2726,14 @@
       "内存区域、引用持有、原生段生命周期三项通过；不依赖固定GC时机。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/RuntimeLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/LoaderExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/MemoryExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/CpuExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/PoolExperiments.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/RuntimeLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/LoaderExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/MemoryExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/CpuExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/pool/PoolExperiments.java"
     ],
     "doc": "/lab-guides/runtime-resource-labs.md",
-    "mainClass": "com.kuma.cloud.lab.runtime.RuntimeLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jvm.RuntimeLearningDemo",
     "mainArgs": "memory"
   },
   {
@@ -2715,14 +2756,14 @@
       "4MiB堆数组和2MiB直接缓冲区读写正确；输出堆、非堆、缓冲池及GC指标。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/RuntimeLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/LoaderExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/MemoryExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/CpuExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/PoolExperiments.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/RuntimeLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/LoaderExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/MemoryExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/CpuExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/pool/PoolExperiments.java"
     ],
     "doc": "/lab-guides/runtime-resource-labs.md",
-    "mainClass": "com.kuma.cloud.lab.runtime.RuntimeLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jvm.RuntimeLearningDemo",
     "mainArgs": "memory-regions"
   },
   {
@@ -2745,14 +2786,14 @@
       "8块256KiB数组被容器持有，clear后逻辑持有解除；弱引用回收仅记录观测值。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/RuntimeLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/LoaderExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/MemoryExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/CpuExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/PoolExperiments.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/RuntimeLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/LoaderExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/MemoryExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/CpuExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/pool/PoolExperiments.java"
     ],
     "doc": "/lab-guides/runtime-resource-labs.md",
-    "mainClass": "com.kuma.cloud.lab.runtime.RuntimeLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jvm.RuntimeLearningDemo",
     "mainArgs": "memory-retention"
   },
   {
@@ -2775,14 +2816,14 @@
       "原生段读到42，越界和跨线程访问被拒绝；close后访问抛IllegalStateException。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/RuntimeLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/LoaderExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/MemoryExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/CpuExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/PoolExperiments.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/RuntimeLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/LoaderExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/MemoryExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/CpuExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/pool/PoolExperiments.java"
     ],
     "doc": "/lab-guides/runtime-resource-labs.md",
-    "mainClass": "com.kuma.cloud.lab.runtime.RuntimeLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jvm.RuntimeLearningDemo",
     "mainArgs": "memory-lifetime"
   },
   {
@@ -2804,14 +2845,14 @@
       "计时、两分片计算和线程状态三项通过；耗时比值及加速比不作为断言。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/RuntimeLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/LoaderExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/MemoryExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/CpuExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/PoolExperiments.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/RuntimeLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/LoaderExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/MemoryExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/CpuExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/pool/PoolExperiments.java"
     ],
     "doc": "/lab-guides/runtime-resource-labs.md",
-    "mainClass": "com.kuma.cloud.lab.runtime.RuntimeLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jvm.RuntimeLearningDemo",
     "mainArgs": "cpu"
   },
   {
@@ -2833,14 +2874,14 @@
       "输出有限计算与60ms等待的wall/CPU纳秒数；不支持CPU计时则标记-1。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/RuntimeLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/LoaderExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/MemoryExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/CpuExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/PoolExperiments.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/RuntimeLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/LoaderExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/MemoryExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/CpuExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/pool/PoolExperiments.java"
     ],
     "doc": "/lab-guides/runtime-resource-labs.md",
-    "mainClass": "com.kuma.cloud.lab.runtime.RuntimeLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jvm.RuntimeLearningDemo",
     "mainArgs": "cpu-time"
   },
   {
@@ -2862,14 +2903,14 @@
       "两个各100万项分片合并结果与200万项串行计算相同；打印耗时，不保证并行更快。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/RuntimeLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/LoaderExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/MemoryExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/CpuExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/PoolExperiments.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/RuntimeLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/LoaderExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/MemoryExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/CpuExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/pool/PoolExperiments.java"
     ],
     "doc": "/lab-guides/runtime-resource-labs.md",
-    "mainClass": "com.kuma.cloud.lab.runtime.RuntimeLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jvm.RuntimeLearningDemo",
     "mainArgs": "cpu-parallel"
   },
   {
@@ -2891,14 +2932,14 @@
       "观察真实BLOCKED状态及锁持有者ID；观察Latch的TIMED_WAITING；释放条件后任务均完成。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/RuntimeLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/LoaderExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/MemoryExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/CpuExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/PoolExperiments.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/RuntimeLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/LoaderExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/MemoryExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/CpuExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/pool/PoolExperiments.java"
     ],
     "doc": "/lab-guides/runtime-resource-labs.md",
-    "mainClass": "com.kuma.cloud.lab.runtime.RuntimeLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jvm.RuntimeLearningDemo",
     "mainArgs": "cpu-states"
   },
   {
@@ -2920,14 +2961,14 @@
       "扩容、关闭及虚拟线程下游容量三项通过。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/RuntimeLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/LoaderExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/MemoryExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/CpuExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/PoolExperiments.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/RuntimeLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/LoaderExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/MemoryExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/CpuExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/pool/PoolExperiments.java"
     ],
     "doc": "/lab-guides/runtime-resource-labs.md",
-    "mainClass": "com.kuma.cloud.lab.runtime.RuntimeLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jvm.RuntimeLearningDemo",
     "mainArgs": "threadpool"
   },
   {
@@ -2950,14 +2991,14 @@
       "核心1/最大2/队列1：先排队、队列满再扩容、第四项拒绝；已接受任务全部完成。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/RuntimeLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/LoaderExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/MemoryExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/CpuExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/PoolExperiments.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/RuntimeLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/LoaderExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/MemoryExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/CpuExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/pool/PoolExperiments.java"
     ],
     "doc": "/lab-guides/runtime-resource-labs.md",
-    "mainClass": "com.kuma.cloud.lab.runtime.RuntimeLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jvm.RuntimeLearningDemo",
     "mainArgs": "pool-growth"
   },
   {
@@ -2980,14 +3021,14 @@
       "shutdown完成已接受任务；shutdownNow中断运行任务并返回排队Future，实验显式取消该Future。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/RuntimeLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/LoaderExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/MemoryExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/CpuExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/PoolExperiments.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/RuntimeLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/LoaderExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/MemoryExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/CpuExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/pool/PoolExperiments.java"
     ],
     "doc": "/lab-guides/runtime-resource-labs.md",
-    "mainClass": "com.kuma.cloud.lab.runtime.RuntimeLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jvm.RuntimeLearningDemo",
     "mainArgs": "pool-shutdown"
   },
   {
@@ -3009,14 +3050,14 @@
       "32个虚拟线程任务在3个许可下运行，下游占用峰值3，结束后许可全部归还。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/RuntimeLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/LoaderExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/MemoryExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/CpuExperiments.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/PoolExperiments.java"
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/RuntimeLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/LoaderExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/MemoryExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/CpuExperiments.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/pool/PoolExperiments.java"
     ],
     "doc": "/lab-guides/runtime-resource-labs.md",
-    "mainClass": "com.kuma.cloud.lab.runtime.RuntimeLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.javacore.jvm.RuntimeLearningDemo",
     "mainArgs": "pool-virtual"
   },
   {
@@ -3039,14 +3080,14 @@
       "四项真实JDBC实验通过，输出 Java connection pool: all passed。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/ConnectionPoolLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/RuntimeLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/database/pool/ConnectionPoolLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/support/LabExperimentSupport.java",
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/database/LabDatabase.java",
       "kuma-project/kuma-project-lab/scripts/run-database-labs-wsl.ps1",
       "kuma-project/kuma-project-lab/scripts/prepare-lab-postgresql.sh"
     ],
     "doc": "/lab-guides/runtime-resource-labs.md",
-    "mainClass": "com.kuma.cloud.lab.runtime.ConnectionPoolLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.database.pool.ConnectionPoolLearningDemo",
     "mainArgs": "all"
   },
   {
@@ -3069,14 +3110,14 @@
       "两次借用逻辑句柄不同、解包后的PostgreSQL物理连接相同，物理连接仍打开。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/ConnectionPoolLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/RuntimeLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/database/pool/ConnectionPoolLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/support/LabExperimentSupport.java",
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/database/LabDatabase.java",
       "kuma-project/kuma-project-lab/scripts/run-database-labs-wsl.ps1",
       "kuma-project/kuma-project-lab/scripts/prepare-lab-postgresql.sh"
     ],
     "doc": "/lab-guides/runtime-resource-labs.md",
-    "mainClass": "com.kuma.cloud.lab.runtime.ConnectionPoolLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.database.pool.ConnectionPoolLearningDemo",
     "mainArgs": "reuse"
   },
   {
@@ -3097,14 +3138,14 @@
       "唯一连接未归还时，另一个线程获取超时；归还后再次借用并执行SELECT 42成功。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/ConnectionPoolLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/RuntimeLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/database/pool/ConnectionPoolLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/support/LabExperimentSupport.java",
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/database/LabDatabase.java",
       "kuma-project/kuma-project-lab/scripts/run-database-labs-wsl.ps1",
       "kuma-project/kuma-project-lab/scripts/prepare-lab-postgresql.sh"
     ],
     "doc": "/lab-guides/runtime-resource-labs.md",
-    "mainClass": "com.kuma.cloud.lab.runtime.ConnectionPoolLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.database.pool.ConnectionPoolLearningDemo",
     "mainArgs": "timeout"
   },
   {
@@ -3127,14 +3168,14 @@
       "未提交插入在归还时回滚；autoCommit与隔离级别复位；显式提交一行、回滚一行后只剩一行。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/ConnectionPoolLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/RuntimeLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/database/pool/ConnectionPoolLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/support/LabExperimentSupport.java",
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/database/LabDatabase.java",
       "kuma-project/kuma-project-lab/scripts/run-database-labs-wsl.ps1",
       "kuma-project/kuma-project-lab/scripts/prepare-lab-postgresql.sh"
     ],
     "doc": "/lab-guides/runtime-resource-labs.md",
-    "mainClass": "com.kuma.cloud.lab.runtime.ConnectionPoolLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.database.pool.ConnectionPoolLearningDemo",
     "mainArgs": "transaction"
   },
   {
@@ -3157,14 +3198,14 @@
       "4个工作线程竞争2个真实连接，观测到等待者；最终4行提交，连接占用峰值2。"
     ],
     "sources": [
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/ConnectionPoolLearningDemo.java",
-      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/runtime/RuntimeLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/database/pool/ConnectionPoolLearningDemo.java",
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/support/LabExperimentSupport.java",
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/database/LabDatabase.java",
       "kuma-project/kuma-project-lab/scripts/run-database-labs-wsl.ps1",
       "kuma-project/kuma-project-lab/scripts/prepare-lab-postgresql.sh"
     ],
     "doc": "/lab-guides/runtime-resource-labs.md",
-    "mainClass": "com.kuma.cloud.lab.runtime.ConnectionPoolLearningDemo",
+    "mainClass": "com.kuma.cloud.lab.database.pool.ConnectionPoolLearningDemo",
     "mainArgs": "capacity"
   },
   {

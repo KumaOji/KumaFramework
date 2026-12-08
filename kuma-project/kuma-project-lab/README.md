@@ -34,7 +34,7 @@ Lab 使用框架 `kuma-boot-starter-logger` 的默认 Logback 配置。文件日
 - [运行时与资源](../../kuma-fronted-console/renderer/lab-guides/runtime-resource-labs.md)
 - [数据库操作与事务](../../kuma-fronted-console/renderer/lab-guides/database-transaction-labs.md)
 - [PostgreSQL MVCC、行锁与表锁](../../kuma-fronted-console/renderer/lab-guides/postgresql-mvcc-lock-labs.md)
-- [MySQL、Redis 与线程池进阶实验](../../kuma-fronted-console/renderer/lab-guides/p0-advanced-labs.md)
+- [MySQL、Redis 与线程池进阶实验](../../kuma-fronted-console/renderer/lab-guides/advanced-labs.md)
 - [日志审计](../../kuma-fronted-console/renderer/lab-guides/audit-log-labs.md)
 - [Elasticsearch](../../kuma-fronted-console/renderer/lab-guides/elasticsearch-labs.md)
 - [可观测性中间件](../../kuma-fronted-console/renderer/lab-guides/monitoring-middleware-labs.md)
@@ -44,9 +44,24 @@ Lab 使用框架 `kuma-boot-starter-logger` 的默认 Logback 配置。文件日
 - [Webhook、TCP 与 UDP](../../kuma-fronted-console/renderer/lab-guides/network-labs.md)
 - [Java 内存与 Linux 用户态 / 内核态](../../kuma-fronted-console/renderer/lab-guides/memory-labs.md)
 
+## 源码目录
+
+以下路径相对于 `src/main/java/com/kuma/cloud/lab`。控制台使用原有 HTTP 路径，终端课程继续用原来的 Gradle 任务和课程参数。
+
+| 主题 | 源码位置 |
+| --- | --- |
+| Java 语法和对象 | `javacore/basics` |
+| Java 版本功能 | `javacore/jdk` |
+| 类加载、Mark Word、JMM、JVM 内存和运行时 | `javacore/jvm` |
+| 线程、Future、volatile、锁与线程池 | `concurrent`、`concurrent/lock`、`concurrent/pool` |
+| 网络通信、Socket 和 Webhook | `network`，HTTP 控制器位于 `network/controller` |
+| JDBC、数据库事务和连接池 | `database`、`database/transaction`、`database/pool` |
+| MySQL 语法、进阶实验和 Binlog | `mysql`、`mysql/binlog` |
+| Redis 基础操作和进阶实验 | `redis` |
+
 ## 并发与锁实验
 
-实验代码位于 `src/main/java/com/kuma/cloud/lab/lock/`，系统讲解写在代码注释中。
+实验代码位于 `src/main/java/com/kuma/cloud/lab/concurrent/lock/`，系统讲解写在代码注释中。
 先阅读 `package-info.java` 中的实验路线，再直接运行 `LockLearningDemo.main()`。
 示例仅依赖 JDK，无需启动 LabApplication、Nacos 或其他中间件。
 

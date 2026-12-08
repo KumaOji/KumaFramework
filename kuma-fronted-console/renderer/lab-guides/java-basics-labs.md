@@ -8,11 +8,14 @@
 ./gradlew.bat :kuma-project:kuma-project-lab:javaBasicsLab
 ```
 
-通过 `-PjavaBasicsLesson=syntax` 选择单项，可选 `all`、`syntax`、`volatile`、`objects`、`markword`、`classloading`、`inheritance`、`abstract`、`initialization`、`passing`。每次启动独立 JVM。所有检查均显式抛异常，不依赖 `-ea`；失败时进程以非零状态退出。
+通过 `-PjavaBasicsLesson=syntax` 选择单项。默认值 `all` 运行下表中的全部实验。每次启动独立 JVM。所有检查均显式抛异常，不依赖 `-ea`；失败时进程以非零状态退出。
 
 | 单项 | 观察内容 | 预期证据 |
 | --- | --- | --- |
 | syntax | 自增、除法、窄化溢出、移位、短路、循环、switch、字符串、装箱、泛型、集合、Stream、资源异常 | 自增表达式12，变量7；byte转换为-126；集合快照不随原集合追加；资源按second、first关闭，主异常携带两个suppressed异常 |
+| threads | 继承 Thread、传入 Runnable、用 FutureTask 包装 Callable | 直接调用 run 在调用方执行，start 后在新线程执行，Callable 返回 42 |
+| threadpool | 创建线程池、execute(Runnable)、submit(Runnable)、submit(Callable) | 单工作线程依次执行任务，Runnable 对应的 Future 得到 null，Callable 返回 2 |
+| future | Future.get、FutureTask、CompletableFuture.thenApply | 三种用法依次得到 21、42、42 |
 | volatile | payload发布、复合更新、原子类对照 | payload=42；两个线程各更新100次，固定交错的volatile计数100，AtomicInteger计数200 |
 | objects | 引用副本、字段隐藏、动态分派、record相等、HashSet、集合拷贝 | 调用方对象值为2；parent-field/child-method；HashSet大小1；共享集合2项，复制集合1项 |
 | markword | 同一对象fresh/hash/held/released、字段布局 | 四次真实布局、持锁检查通过、解锁后identity hash不变 |
@@ -21,6 +24,10 @@
 | abstract | 抽象类构造器与状态、接口默认方法、final模板、具体/匿名子类 | Rectangle面积12，匿名子类面积7；模板组合name与area |
 | initialization | static、字段、实例块、父子构造链、this构造链、构造期间动态分派 | 父类构造时子类字段为0，构造完成为20；第二次构造不重复static；this链只初始化一次 |
 | passing | 基本类型、对象、String、数组、List、swap | 基本类型1；对象/数组元素2；String不变；集合增加second；swap不能交换调用方变量 |
+
+## 线程、任务和异步结果
+
+三个实验都在 `concurrent/ThreadBasicsLesson.java`，由 `javacore/basics/JavaBasicsLearningDemo.java` 提供运行入口。先从 `threads()` 对照线程的三种启动写法，再看 `threadPool()` 怎样声明并提交 `Runnable` 和 `Callable`。最后在 `futures()` 比较三种异步结果用法。 `Future` 提供等待和读取结果的接口，`FutureTask` 同时可以作为任务执行，`CompletableFuture` 可以把一个结果传给后续阶段。
 
 ## volatile：如何解释结果
 

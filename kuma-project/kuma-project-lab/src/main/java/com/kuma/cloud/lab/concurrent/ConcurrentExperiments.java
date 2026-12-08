@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.atomic.AtomicStampedReference;
 
-import static com.kuma.cloud.lab.concurrent.ConcurrencyLearningDemo.*;
+import static com.kuma.cloud.lab.support.LabExperimentSupport.*;
 
 final class ConcurrentExperiments {
     static void atomic() throws Exception {

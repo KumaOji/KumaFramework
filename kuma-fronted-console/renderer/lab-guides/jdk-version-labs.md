@@ -18,7 +18,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-la
 powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-jdk-version-labs.ps1 -Version 25 -IncludePreview
 ```
 
-IDE 入口：`com.kuma.cloud.lab.jdk.JdkVersionLearningDemo.main()`，可传 `all` 或版本号。
+IDE 入口：`com.kuma.cloud.lab.javacore.jdk.JdkVersionLearningDemo.main()`，可传 `all` 或版本号。
 IDE 主入口执行包内正式功能；独立紧凑源文件和预览示例通过上述脚本运行。
 所有预览源码放在 `examples/jdk25-preview/`，不影响正常 Gradle 编译，项目无需全局开启预览。
 脚本在 `build/jdk-version-lab/` 下输出产物。

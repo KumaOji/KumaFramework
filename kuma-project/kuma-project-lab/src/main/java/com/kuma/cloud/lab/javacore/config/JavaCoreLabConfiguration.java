@@ -1,7 +1,7 @@
 package com.kuma.cloud.lab.javacore.config;
 
 import com.kuma.cloud.lab.javacore.support.FileLabSupport;
-import com.kuma.cloud.lab.javacore.support.SocketLabSupport;
+import com.kuma.cloud.lab.network.support.SocketLabSupport;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 

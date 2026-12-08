@@ -11,8 +11,8 @@ ps = 'powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-proj
 cards = []
 
 
-def jdk_commands(packages, main, folder):
-    paths = ','.join(f'"$lab/src/main/java/com/kuma/cloud/lab/{package}"' for package in packages)
+def jdk_commands(source_paths, main, folder):
+    paths = ','.join(f'"$lab/src/main/java/com/kuma/cloud/lab/{path}"' for path in source_paths)
     return '\n'.join([
         "$lab = 'kuma-project/kuma-project-lab'",
         f'New-Item -ItemType Directory -Force "$lab/build/{folder}/classes" | Out-Null',
@@ -33,17 +33,19 @@ def add(identifier, group, name, description, runtime, commands, topics, expecte
                       doc=f'/lab-guides/{doc}', mainClass=main))
 
 
+lock_sources = ['concurrent/lock', 'support/LabExperimentSupport.java']
+memory_sources = [f'javacore/jvm/{name}.java' for name in ('MemoryLearningDemo', 'JmmLesson', 'JvmMemoryLesson')]
 add('lock', 'Java 并发与内存', '并发与锁实验', '可见性、原子性、CAS、锁与任务完成通知。', 'JDK 25 · 本机',
-    jdk_commands(['lock'], 'lock.LockLearningDemo', 'lock-lab'),
+    jdk_commands(lock_sources, 'concurrent.lock.LockLearningDemo', 'lock-lab'),
     ['volatile', 'CAS / ABA', 'ReentrantLock', 'AQS', 'CountDownLatch'],
-    ['全部五组并发检查通过；示例用于验证同步语义。'], [f'{java}/lock/LockLearningDemo.java'], 'memory-labs.md',
-    'com.kuma.cloud.lab.lock.LockLearningDemo')
+    ['全部五组并发检查通过；示例用于验证同步语义。'], [f'{java}/concurrent/lock/LockLearningDemo.java'], 'memory-labs.md',
+    'com.kuma.cloud.lab.concurrent.lock.LockLearningDemo')
 add('memory', 'Java 并发与内存', 'JMM 与 JVM 内存区域', '运行锁实验、重排序统计、发布验证与内存区域观察。', 'JDK 25 · 本机',
-    jdk_commands(['lock', 'memory'], 'memory.MemoryLearningDemo', 'memory-lab'),
+    jdk_commands(lock_sources + memory_sources, 'javacore.jvm.MemoryLearningDemo', 'memory-lab'),
     ['happens-before', 'Store buffering', 'VarHandle', '堆 / 线程栈 / 元空间', '堆外缓冲区'],
     ['volatile 对照中 (0,0) 为零；release/acquire 发布通过。', '线程局部值与直接缓冲区检查通过；普通字段不保证出现 (0,0)。'],
-    [f'{java}/memory/MemoryLearningDemo.java', f'{java}/memory/JmmLesson.java', f'{java}/memory/JvmMemoryLesson.java'],
-    'memory-labs.md', 'com.kuma.cloud.lab.memory.MemoryLearningDemo')
+    [f'{java}/{path}' for path in memory_sources],
+    'memory-labs.md', 'com.kuma.cloud.lab.javacore.jvm.MemoryLearningDemo')
 for identifier, name, suffix, topics, expected in [
     ('linux-memory', 'Linux 用户态与内核空间', '', ['系统调用', 'CPU user/system 时间', 'mmap', '缺页', '写时复制', 'EFAULT'],
      ['映射读写与写时复制通过；PROT_NONE 缓冲区返回 EFAULT，恢复权限后成功。', 'CPU 时间和缺页数量为观察值，不断言固定数值。']),
@@ -81,18 +83,18 @@ versions = {
     24: ('Gatherers 与字节码 API', 'RecentJdkLessons', ['分窗 / scan', 'Class-File 生成与执行']),
     25: ('ScopedValue 与新语法', 'Jdk25Lesson', ['module import', '灵活构造器', '作用域隔离']),
 }
-entry_source = lab / f'{java}/jdk/JdkVersionLearningDemo.java'
+entry_source = lab / f'{java}/javacore/jdk/JdkVersionLearningDemo.java'
 declared = re.search(r'VERSIONS = List.of\(([^)]+)\)', entry_source.read_text(encoding='utf-8'))
 if not declared or {int(v.strip()) for v in declared[1].split(',')} != set(versions):
     raise ValueError('JDK lesson version map is out of sync with VERSIONS')
 add('jdk-all', 'JDK 版本功能', 'JDK 8～25 全部代表性功能', '版本标签表示正式引入版本，统一使用 JDK25 执行。', 'JDK 25 · 正式功能',
     ps, [f'JDK {v}' for v in versions], ['14个版本分组及紧凑源文件检查通过。'],
-    [f'{java}/jdk/JdkVersionLearningDemo.java', 'scripts/run-jdk-version-labs.ps1'], 'jdk-version-labs.md',
-    'com.kuma.cloud.lab.jdk.JdkVersionLearningDemo')
+    [f'{java}/javacore/jdk/JdkVersionLearningDemo.java', 'scripts/run-jdk-version-labs.ps1'], 'jdk-version-labs.md',
+    'com.kuma.cloud.lab.javacore.jdk.JdkVersionLearningDemo')
 for version, (name, source, topics) in versions.items():
     add(f'jdk-{version}', 'JDK 版本功能', f'JDK {version} · {name}', '在 JDK25 上体验该正式版本的代表性功能，并检查结果。',
         'JDK 25 · 正式功能', ps + f' -Version {version}', topics, ['所选版本的功能检查通过；版本号不是本机 JDK 的切换指令。'],
-        [f'{java}/jdk/{source}.java'], 'jdk-version-labs.md', 'com.kuma.cloud.lab.jdk.JdkVersionLearningDemo')
+        [f'{java}/javacore/jdk/{source}.java'], 'jdk-version-labs.md', 'com.kuma.cloud.lab.javacore.jdk.JdkVersionLearningDemo')
     cards[-1]['mainArgs'] = str(version)
 add('jdk25-compact', 'JDK 25 独立示例', '紧凑源文件与实例 main', '直接运行不含显式 class 的源文件。', 'JDK 25 · 正式功能',
     'java --source 25 kuma-project/kuma-project-lab/examples/jdk25/CompactMain.java', ['IO.println', '实例 main', '紧凑源文件'],
@@ -297,22 +299,32 @@ for prefix, group, task, main, runtime, lessons in [
     ]),
 ]:
     for lesson, name, topics in lessons:
+        package = {'mysql-advanced': 'mysql', 'redis-advanced': 'redis', 'threadpool': 'concurrent.pool'}[prefix]
         if prefix == 'threadpool':
-            command = f'./gradlew.bat :kuma-project:kuma-project-lab:{task} -Pp0Lesson={lesson}'
+            command = f'./gradlew.bat :kuma-project:kuma-project-lab:{task} -PadvancedLabLesson={lesson}'
         else:
             group_arg = 'mysql' if prefix.startswith('mysql') else 'redis'
-            command = f'powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-p0-labs-wsl.ps1 -Group {group_arg} -Lesson {lesson}'
+            command = f'powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-advanced-labs-wsl.ps1 -Group {group_arg} -Lesson {lesson}'
         add(f'{prefix}-{lesson}', group, name, '独立数据与小型线程池，返回真实逐步证据和断言；手动运行并自动清理。',
             runtime, command, topics, ['所选实验checks全部为true；详见教程中的实际值与边界。'],
-            [f'{java}/p0/{main}.java'], 'p0-advanced-labs.md', f'com.kuma.cloud.lab.p0.{main}')
+            [f"{java}/{package.replace('.', '/')}/{main}.java"], 'advanced-labs.md', f'com.kuma.cloud.lab.{package}.{main}')
         cards[-1]['mainArgs'] = lesson
 
 for lesson, name, description, topics, expected in [
-    ('all', 'Java 基础完整实验', '串联语法、volatile、对象、Mark Word、类加载、继承、抽象类、对象初始化和值传递。',
-     ['Java 基础', '语法', 'volatile', '对象', 'Mark Word', '类加载', '继承', '抽象类', '对象初始化', '值传递'], ['九组实验全部通过，最后输出 Java basics: all passed。']),
+    ('all', 'Java 基础完整实验', '串联语法、线程、线程池、Future、volatile、对象、Mark Word、类加载、继承、抽象类、对象初始化和值传递。',
+     ['Java 基础', '语法', '线程', '线程池', 'Future', 'volatile', '对象', 'Mark Word', '类加载', '继承', '抽象类', '对象初始化', '值传递'], ['十二组实验全部通过，最后输出 Java basics: all passed。']),
     ('syntax', 'Java 语法与基础类型', '运行数值、控制流、字符串、装箱、泛型、集合、Lambda 和异常语法。',
      ['自增', '类型转换', '溢出', '移位', '短路', 'switch', 'String', '装箱/拆箱', '泛型', 'Stream', 'try-with-resources'],
      ['数值和控制流结果正确；null 拆箱抛预期异常。', '资源逆序关闭，主异常保留两个 suppressed 异常。']),
+    ('threads', 'Thread 基础：三种启动写法', '对照继承 Thread、传入 Runnable、用 FutureTask 包装 Callable 三种写法。',
+     ['Thread', 'start', 'run', 'join', 'Runnable', 'Callable', 'FutureTask'],
+     ['直接调用 run 在调用方执行，start 后在新线程执行。Callable 的结果为 42。']),
+    ('threadpool', '线程池基础：定义和提交任务', '创建线程池，声明 Runnable 和 Callable，用 execute 或 submit 提交任务。',
+     ['ExecutorService', 'Executors', 'execute', 'submit', 'Runnable', 'Callable'],
+     ['单工作线程按提交顺序执行任务。Runnable 的 Future 结果为 null，Callable 返回 2。']),
+    ('future', 'Future 基础：等待结果与转换', '使用 Future.get、直接执行 FutureTask、通过 CompletableFuture.thenApply 转换结果。',
+     ['Future', 'FutureTask', 'CompletableFuture', 'get', 'supplyAsync', 'thenApply'],
+     ['三种用法依次取得 21、42、42。']),
     ('volatile', 'volatile 基础：可见性与非原子性', '真实线程验证安全发布；固定读写交错展示复合更新丢失，与 AtomicInteger 对照。',
      ['volatile', '可见性', 'happens-before', '安全发布', '非原子性', 'AtomicInteger'],
      ['读取到 payload=42；两线程各100次更新后 volatile=100，AtomicInteger=200。', '显式拆分读写并用屏障固定交错，不将自然调度概率作为断言。']),
@@ -338,11 +350,26 @@ for lesson, name, description, topics, expected in [
      ['值传递', '引用', '形参', 'String', '数组', '集合', 'swap'],
      ['基本类型仍为1；对象和数组元素变为2；String仍为kuma；集合增加second。', '交换形参不能交换调用方变量；返回新值后可由调用方显式接收。']),
 ]:
+    basics_entry = 'javacore/basics/JavaBasicsLearningDemo'
+    sources_by_lesson = {
+        'syntax': 'javacore/basics/SyntaxLesson',
+        'threads': 'concurrent/ThreadBasicsLesson',
+        'threadpool': 'concurrent/ThreadBasicsLesson',
+        'future': 'concurrent/ThreadBasicsLesson',
+        'volatile': 'concurrent/VolatileLesson',
+        'objects': 'javacore/basics/ObjectLesson',
+        'markword': 'javacore/jvm/MarkWordLesson',
+        'classloading': 'javacore/jvm/ClassLoadingLesson',
+        'inheritance': 'javacore/basics/ObjectSemanticsLessons',
+        'abstract': 'javacore/basics/ObjectSemanticsLessons',
+        'initialization': 'javacore/basics/ObjectSemanticsLessons',
+        'passing': 'javacore/basics/ObjectSemanticsLessons',
+    }
+    sources = [basics_entry, *dict.fromkeys(sources_by_lesson.values())] if lesson == 'all' else [sources_by_lesson[lesson], basics_entry]
     add(f'java-basics-{lesson}', 'Java 语法与对象基础', name, description, 'JDK 25 · Gradle · 无需中间件',
         f'./gradlew.bat :kuma-project:kuma-project-lab:javaBasicsLab -PjavaBasicsLesson={lesson}',
-        topics, expected, [f'{java}/basics/{source}.java' for source in
-                          ['JavaBasicsLearningDemo', 'SyntaxLesson', 'VolatileLesson', 'ObjectLesson', 'MarkWordLesson', 'ClassLoadingLesson', 'ObjectSemanticsLessons']],
-        'java-basics-labs.md', 'com.kuma.cloud.lab.basics.JavaBasicsLearningDemo')
+        topics, expected, [f'{java}/{source}.java' for source in sources],
+        'java-basics-labs.md', 'com.kuma.cloud.lab.javacore.basics.JavaBasicsLearningDemo')
     cards[-1]['mainArgs'] = lesson
 
 for lesson, name, topics, expected in [
@@ -367,7 +394,7 @@ for lesson, name, topics, expected in [
         'JDK 25 · Gradle · 无需中间件',
         f'./gradlew.bat :kuma-project:kuma-project-lab:javaConcurrencyLab -PconcurrencyLesson={lesson}',
         topics, expected, [f'{java}/concurrent/{source}.java' for source in
-                          ['ConcurrencyLearningDemo', 'LockExperiments', 'ConcurrentExperiments']],
+                           ['ConcurrencyLearningDemo', 'lock/LockExperiments', 'ConcurrentExperiments']],
         'java-concurrency-labs.md', 'com.kuma.cloud.lab.concurrent.ConcurrencyLearningDemo')
     cards[-1]['mainArgs'] = lesson
 
@@ -394,9 +421,10 @@ for lesson, group, name, topics, expected in [
         '独立JVM、有限资源与显式断言；与已有Java基础、JMM及线程池进阶实验配合阅读。',
         'JDK 25 · Gradle · 无需中间件',
         f'./gradlew.bat :kuma-project:kuma-project-lab:javaRuntimeLab -PruntimeLesson={lesson}', topics, expected,
-        [f'{java}/runtime/{source}.java' for source in
-         ['RuntimeLearningDemo', 'LoaderExperiments', 'MemoryExperiments', 'CpuExperiments', 'PoolExperiments']],
-        'runtime-resource-labs.md', 'com.kuma.cloud.lab.runtime.RuntimeLearningDemo')
+        [f'{java}/javacore/jvm/{source}.java' for source in
+         ['RuntimeLearningDemo', 'LoaderExperiments', 'MemoryExperiments', 'CpuExperiments']]
+        + [f'{java}/concurrent/pool/PoolExperiments.java'],
+        'runtime-resource-labs.md', 'com.kuma.cloud.lab.javacore.jvm.RuntimeLearningDemo')
     cards[-1]['mainArgs'] = lesson
 
 jdbc_script = 'powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-lab/scripts/run-database-labs-wsl.ps1'
@@ -411,9 +439,9 @@ for lesson, name, topics, expected in [
         '使用现有WSL PostgreSQL的kuma_lab专用库，每次独立schema，保留数据供查询；凭据从Pod运行时读取。',
         'JDK 25 · Gradle · WSL PostgreSQL · HikariCP',
         jdbc_script + f' -Group connectionpool -Lesson {lesson}', topics, expected,
-        [f'{java}/runtime/ConnectionPoolLearningDemo.java', f'{java}/runtime/RuntimeLearningDemo.java',
+        [f'{java}/database/pool/ConnectionPoolLearningDemo.java', f'{java}/support/LabExperimentSupport.java',
          f'{java}/database/LabDatabase.java', 'scripts/run-database-labs-wsl.ps1', 'scripts/prepare-lab-postgresql.sh'],
-        'runtime-resource-labs.md', 'com.kuma.cloud.lab.runtime.ConnectionPoolLearningDemo')
+        'runtime-resource-labs.md', 'com.kuma.cloud.lab.database.pool.ConnectionPoolLearningDemo')
     cards[-1]['mainArgs'] = lesson
 
 for lesson, group, name, topics, expected in [

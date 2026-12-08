@@ -1,11 +1,6 @@
 package com.kuma.cloud.lab.concurrent;
 
-import java.util.concurrent.Callable;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
+import com.kuma.cloud.lab.concurrent.lock.LockExperiments;
 
 /** Independent JVM entry; every wait is bounded and every executor is shut down. */
 public final class ConcurrencyLearningDemo {
@@ -51,28 +46,4 @@ public final class ConcurrencyLearningDemo {
         ConcurrentExperiments.future();
         ConcurrentExperiments.threadLocal();
     }
-
-    static void check(String label, boolean condition, Object evidence) {
-        System.out.println(label + " = " + evidence + "; check=" + condition);
-        if (!condition) throw new IllegalStateException(label + ": " + evidence);
-    }
-
-    static void await(CountDownLatch latch) throws InterruptedException {
-        if (!latch.await(5, TimeUnit.SECONDS)) throw new IllegalStateException("Latch timed out");
-    }
-
-    static <T> T get(Future<T> future) throws Exception { return future.get(10, TimeUnit.SECONDS); }
-
-    @FunctionalInterface interface Work { void run(ExecutorService pool) throws Exception; }
-
-    static void workers(int size, Work work) throws Exception {
-        ExecutorService pool = Executors.newFixedThreadPool(size);
-        try { work.run(pool); }
-        finally {
-            pool.shutdownNow();
-            if (!pool.awaitTermination(5, TimeUnit.SECONDS)) throw new IllegalStateException("Workers did not terminate");
-        }
-    }
-
-    static <T> Future<T> submit(ExecutorService pool, Callable<T> task) { return pool.submit(task); }
 }

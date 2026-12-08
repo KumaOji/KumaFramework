@@ -175,9 +175,17 @@ bootRun {
     systemProperty 'java.library.path', nativeOutputDir.get().asFile.absolutePath
 }
 
+// IntelliJ delegates main() runs to generated JavaExec tasks rather than the named lab tasks.
+tasks.withType(JavaExec).configureEach {
+    if (name.endsWith('.main()')) {
+        systemProperty 'stdout.encoding', 'UTF-8'
+        systemProperty 'stderr.encoding', 'UTF-8'
+    }
+}
+
 test {
     useJUnitPlatform()
-    inputs.property('p0LiveIntegration', providers.environmentVariable('KUMA_LAB_P0_JDBC_URL').map { true }.orElse(false))
+    inputs.property('middlewareLiveIntegration', providers.environmentVariable('KUMA_LAB_P0_JDBC_URL').map { true }.orElse(false))
     outputs.upToDateWhen { !providers.environmentVariable('KUMA_LAB_P0_JDBC_URL').isPresent() && !providers.environmentVariable('KUMA_LAB_P0_REDIS_HOST').isPresent() }
     inputs.property('esLabEndpoint', providers.environmentVariable('KUMA_LAB_ES_URL').orElse('offline'))
     outputs.upToDateWhen { !providers.environmentVariable('KUMA_LAB_ES_URL').isPresent() }
@@ -187,14 +195,14 @@ test {
     outputs.upToDateWhen { !providers.environmentVariable('KUMA_LAB_OBSERVABILITY_JDBC_URL').isPresent() }
 }
 
-['threadPoolLab': 'ThreadPoolLearningDemo', 'mysqlAdvancedLab': 'MysqlAdvancedLearningDemo',
- 'redisAdvancedLab': 'RedisAdvancedLearningDemo'].each { taskName, demo ->
+['threadPoolLab': 'concurrent.pool.ThreadPoolLearningDemo', 'mysqlAdvancedLab': 'mysql.MysqlAdvancedLearningDemo',
+ 'redisAdvancedLab': 'redis.RedisAdvancedLearningDemo'].each { taskName, demo ->
     tasks.register(taskName, JavaExec) {
         group = 'application'
-        description = 'Run bounded P0 lessons; select one with -Pp0Lesson=<name>'
+        description = 'Run advanced lab lessons with -PadvancedLabLesson=<name>'
         classpath = sourceSets.main.runtimeClasspath
-        mainClass = 'com.kuma.cloud.lab.p0.' + demo
-        args providers.gradleProperty('p0Lesson').getOrElse('all')
+        mainClass = 'com.kuma.cloud.lab.' + demo
+        args providers.gradleProperty('advancedLabLesson').orElse(providers.gradleProperty('p0Lesson')).getOrElse('all')
         jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
     }
 }
@@ -212,7 +220,7 @@ tasks.register('javaBasicsLab', JavaExec) {
     group = 'application'
     description = 'Run Java syntax, volatile, objects, Mark Word and class-loading experiments'
     classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'com.kuma.cloud.lab.basics.JavaBasicsLearningDemo'
+    mainClass = 'com.kuma.cloud.lab.javacore.basics.JavaBasicsLearningDemo'
     args providers.gradleProperty('javaBasicsLesson').getOrElse('all')
     jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
 }
@@ -230,7 +238,7 @@ tasks.register('javaRuntimeLab', JavaExec) {
     group = 'application'
     description = 'Run class-loading, memory, CPU and thread-pool resource experiments'
     classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'com.kuma.cloud.lab.runtime.RuntimeLearningDemo'
+    mainClass = 'com.kuma.cloud.lab.javacore.jvm.RuntimeLearningDemo'
     args providers.gradleProperty('runtimeLesson').getOrElse('all')
     jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
 }
@@ -243,7 +251,7 @@ tasks.register('javaConnectionPoolLab', JavaExec) {
         classpath += configurations.connectionPoolLabRuntime
     }
     systemProperty 'kuma.lab.database.engine', providers.gradleProperty('databaseEngine').getOrElse('postgresql')
-    mainClass = 'com.kuma.cloud.lab.runtime.ConnectionPoolLearningDemo'
+    mainClass = 'com.kuma.cloud.lab.database.pool.ConnectionPoolLearningDemo'
     args providers.gradleProperty('connectionPoolLesson').getOrElse('all')
     jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
 }

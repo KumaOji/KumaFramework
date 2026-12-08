@@ -16,16 +16,19 @@ JMM 的“工作内存”概念不能直接等同于 JVM 栈或 CPU 缓存。
 
 ## Java：运行入口
 
-在 IDE 直接运行 `com.kuma.cloud.lab.memory.MemoryLearningDemo.main()`。
+在 IDE 直接运行 `com.kuma.cloud.lab.javacore.jvm.MemoryLearningDemo.main()`。
 它先运行已有的 lock 实验，再运行新的 JMM、JVM 区域实验。
 也可以从仓库根目录仅编译这些 JDK 示例（JDK 25）：
 
 ```powershell
 $lab = 'kuma-project/kuma-project-lab'
 New-Item -ItemType Directory -Force "$lab/build/memory-lab/classes" | Out-Null
-$sources = Get-ChildItem "$lab/src/main/java/com/kuma/cloud/lab/lock","$lab/src/main/java/com/kuma/cloud/lab/memory" -Filter '*.java' | ForEach-Object FullName
+$java = "$lab/src/main/java/com/kuma/cloud/lab"
+$sources = Get-ChildItem -Path "$java/concurrent/lock","$java/support/LabExperimentSupport.java",`
+    "$java/javacore/jvm/MemoryLearningDemo.java","$java/javacore/jvm/JmmLesson.java","$java/javacore/jvm/JvmMemoryLesson.java" -Filter '*.java' |
+    ForEach-Object FullName
 javac --release 25 -encoding UTF-8 -d "$lab/build/memory-lab/classes" $sources
-java -Xms32m -Xmx64m -XX:MaxDirectMemorySize=16m -cp "$lab/build/memory-lab/classes" com.kuma.cloud.lab.memory.MemoryLearningDemo
+java -Xms32m -Xmx64m -XX:MaxDirectMemorySize=16m -cp "$lab/build/memory-lab/classes" com.kuma.cloud.lab.javacore.jvm.MemoryLearningDemo
 ```
 
 1. **可见性和原子性**：VolatileLesson 发布普通字段；协调两次读改写，稳定演示丢失更新。CAS、锁和门闩实验验证相应同步语义。

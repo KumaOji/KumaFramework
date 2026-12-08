@@ -81,7 +81,7 @@ H2依赖只在明确选择该模式时加入独立任务运行路径，不进入
 | optimistic | 旧值覆盖与version条件更新、影响行数检查、有界重试 | 两次旧值写入导致余额80；版本方案第二次旧版本影响0行，刷新版本后重试一次，最终70、version2 |
 | locking | SELECT FOR UPDATE、另一线程写入、等待超时、释放恢复 | PostgreSQL另一线程更新得到SQLState 55P03，rollback结束失败事务；持锁者commit后更新成功，余额101。显式H2模式检查错误码50200 |
 
-隔离和乐观更新使用明确的双连接操作顺序模拟并发交错，不依赖随机调度。锁实验实际创建工作线程等待数据库行锁。默认结果来自真实PostgreSQL；不将其等同于MySQL的快照读/当前读、间隙锁、死锁牺牲者或全部幻读行为。真实MySQL实验继续使用[MySQL进阶教程](p0-advanced-labs.md)中的isolation、locks、deadlock、optimistic入口。
+隔离和乐观更新使用明确的双连接操作顺序模拟并发交错，不依赖随机调度。锁实验实际创建工作线程等待数据库行锁。默认结果来自真实PostgreSQL；不将其等同于MySQL的快照读/当前读、间隙锁、死锁牺牲者或全部幻读行为。真实MySQL实验继续使用[MySQL进阶教程](advanced-labs.md)中的isolation、locks、deadlock、optimistic入口。
 
 事务必须在同一连接/受管理的事务资源内完成相关操作。设置autoCommit=false后显式commit或rollback；实验finally中执行rollback结束未完成事务。保存点只允许回滚局部变化，不等于另一个已独立提交的事务。JDBC事务接口定义见[Connection文档](https://docs.oracle.com/en/java/javase/25/docs/api/java.sql/java/sql/Connection.html)，隔离机制见[PostgreSQL官方说明](https://www.postgresql.org/docs/current/transaction-iso.html)。
 
