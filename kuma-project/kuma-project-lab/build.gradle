@@ -211,18 +211,202 @@ tasks.register('elasticsearchLab', JavaExec) {
     group = 'application'
     description = 'Run isolated live Elasticsearch CRUD, search and aggregation lessons'
     classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'com.kuma.cloud.lab.elasticsearch.ElasticsearchLearningDemo'
+    mainClass = 'com.kuma.cloud.lab.search.elasticsearch.ElasticsearchLearningDemo'
     jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
     args providers.gradleProperty('esLesson').getOrElse('all')
 }
 
 tasks.register('javaBasicsLab', JavaExec) {
     group = 'application'
-    description = 'Run Java syntax, volatile, objects, Mark Word and class-loading experiments'
+    description = 'Run Java basics from the first program through objects, threads and class loading'
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'com.kuma.cloud.lab.javacore.basics.JavaBasicsLearningDemo'
     args providers.gradleProperty('javaBasicsLesson').getOrElse('all')
     jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
+}
+
+def javaSpringLessonMains = [
+        javaDecimalLab: 'javacore.number.DecimalMoneyLesson',
+        javaDoubleOrderingLab: 'javacore.number.DoubleOrderingLesson',
+        javaExactArithmeticLab: 'javacore.number.ExactArithmeticLesson',
+        javaSplittableRandomLab: 'javacore.number.SplittableRandomLesson',
+        javaLocalizedNumberLab: 'javacore.number.LocalizedNumberLesson',
+        javaTimeLab: 'javacore.time.JavaTimeLesson',
+        javaElapsedTimeLab: 'javacore.time.ElapsedTimeLesson',
+        javaTemporalAdjustersLab: 'javacore.time.TemporalAdjustersLesson',
+        javaOptionalDateTimeFormatLab: 'javacore.time.OptionalDateTimeFormatLesson',
+        javaHashKeyLab: 'javacore.collections.HashKeyLesson',
+        javaEnumCollectionsLab: 'javacore.collections.EnumCollectionsLesson',
+        javaCollectorsLab: 'javacore.collections.StreamCollectorsLesson',
+        javaStreamReductionLab: 'javacore.collections.StreamReductionLesson',
+        javaComparatorLab: 'javacore.collections.ComparatorLesson',
+        javaNavigableMapLab: 'javacore.collections.NavigableMapLesson',
+        javaLinkedHashMapLruLab: 'javacore.collections.LinkedHashMapLruLesson',
+        javaSequencedMapLab: 'javacore.collections.SequencedMapLesson',
+        javaPriorityQueueLab: 'javacore.collections.PriorityQueueLesson',
+        javaDequeLab: 'javacore.collections.ArrayDequeLesson',
+        javaListViewsLab: 'javacore.collections.ListViewsLesson',
+        javaCheckedListLab: 'javacore.collections.CheckedListLesson',
+        javaCopyOnWriteListLab: 'concurrent.CopyOnWriteListLesson',
+        javaRecordArrayLab: 'javacore.collections.RecordArrayLesson',
+        javaBitSetLab: 'javacore.collections.BitSetLesson',
+        javaIdentityTraversalLab: 'javacore.collections.IdentityTraversalLesson',
+        javaSpliteratorLab: 'javacore.collections.SpliteratorLesson',
+        javaStreamWindowLab: 'javacore.collections.StreamWindowLesson',
+        javaStreamMapMultiLab: 'javacore.collections.StreamMapMultiLesson',
+        javaGenericReflectionLab: 'javacore.reflect.GenericReflectionLesson',
+        javaTypeUseAnnotationLab: 'javacore.reflect.TypeUseAnnotationLesson',
+        javaMethodHandleLab: 'javacore.reflect.MethodHandleLesson',
+        javaClassValueLab: 'javacore.reflect.ClassValueLesson',
+        javaStackWalkerLab: 'javacore.jvm.StackWalkerLesson',
+        javaFlightRecorderLab: 'javacore.jvm.FlightRecorderLesson',
+        javaChildProcessLab: 'javacore.jvm.ChildProcessLesson',
+        javaCleanerLab: 'javacore.jvm.CleanerLesson',
+        javaReferenceQueueLab: 'javacore.jvm.ReferenceQueueLesson',
+        javaServiceLoaderLab: 'javacore.spi.ServiceLoaderLesson',
+        javaUtf8FileLab: 'javacore.io.Utf8FileLesson',
+        javaUtf8ChunkDecoderLab: 'javacore.io.Utf8ChunkDecoderLesson',
+        javaPropertiesEncodingLab: 'javacore.io.PropertiesEncodingLesson',
+        javaByteBufferLab: 'javacore.io.ByteBufferLesson',
+        javaFileChannelLab: 'javacore.io.FileChannelLesson',
+        javaStagedFileLab: 'javacore.io.StagedFileReplaceLesson',
+        javaPathOperationsLab: 'javacore.io.PathOperationsLesson',
+        javaZipFileSystemLab: 'javacore.io.ZipFileSystemLesson',
+        javaWatchServiceLab: 'javacore.io.WatchServiceLesson',
+        javaFileTreeVisitorLab: 'javacore.io.FileTreeVisitorLesson',
+        javaUnicodeLab: 'javacore.text.UnicodeTextLesson',
+        javaBase64VariantsLab: 'javacore.text.Base64VariantsLesson',
+        javaUriResolutionLab: 'javacore.text.UriResolutionLesson',
+        javaCollatorLab: 'javacore.text.CollatorLesson',
+        javaRegexLab: 'javacore.text.RegexLesson',
+        javaStructuredConcurrencyLab: 'concurrent.StructuredConcurrencyLesson',
+        javaFutureCompositionLab: 'concurrent.FutureCompositionLesson',
+        javaFutureTimeoutLab: 'concurrent.FutureTimeoutLesson',
+        javaCompletionServiceLab: 'concurrent.CompletionServiceLesson',
+        javaConcurrentCountersLab: 'concurrent.ConcurrentCountersLesson',
+        javaLongAccumulatorLab: 'concurrent.LongAccumulatorLesson',
+        javaVarHandleArrayLab: 'concurrent.VarHandleArrayLesson',
+        javaStampedLockConversionLab: 'concurrent.lock.StampedLockConversionLesson',
+        javaFlowDemandLab: 'concurrent.FlowDemandLesson',
+        javaExchangerLab: 'concurrent.ExchangerLesson',
+        javaTransferQueueLab: 'concurrent.TransferQueueLesson',
+        javaPhaserTimeoutLab: 'concurrent.PhaserTimeoutLesson',
+        javaInheritableThreadLocalLab: 'concurrent.InheritableThreadLocalLesson',
+        javaFutureCancellationLab: 'concurrent.FutureCancellationLesson',
+        javaDelayQueueLab: 'concurrent.DelayQueueLesson',
+        springContextLab: 'spring.ioc.SpringContextLesson',
+        springScopeLab: 'spring.ioc.SpringBeanScopeLesson',
+        springLazyBeanLab: 'spring.ioc.SpringLazyBeanLesson',
+        springFallbackBeanLab: 'spring.ioc.SpringFallbackBeanLesson',
+        springGenericInjectionLab: 'spring.ioc.SpringGenericInjectionLesson',
+        springFactoryBeanLab: 'spring.ioc.SpringFactoryBeanLesson',
+        springCircularDependencyLab: 'spring.ioc.SpringCircularDependencyLesson',
+        springHierarchyLab: 'spring.context.SpringContextHierarchyLesson',
+        springEventErrorLab: 'spring.context.SpringEventErrorLesson',
+        springGenericEventLab: 'spring.context.SpringGenericEventLesson',
+        springConditionalEventLab: 'spring.context.SpringConditionalEventLesson',
+        springMessageSourceLab: 'spring.context.SpringMessageSourceLesson',
+        springResourceLab: 'spring.context.SpringResourceLesson',
+        springResourcePatternLab: 'spring.context.SpringResourcePatternLesson',
+        springBindingLab: 'spring.config.SpringConfigurationBindingLesson',
+        springCollectionBindingLab: 'spring.config.SpringCollectionBindingLesson',
+        springConditionalConverterLab: 'spring.validation.SpringConditionalConverterLesson',
+        springValuePlaceholderLab: 'spring.config.SpringValuePlaceholderLesson',
+        springExpressionLab: 'spring.config.SpringExpressionLesson',
+        springJacksonJsonLab: 'spring.http.JacksonJsonLesson',
+        springConditionalLab: 'spring.config.SpringConditionalBeanLesson',
+        springProfileLab: 'spring.config.SpringProfileLesson',
+        springProxyLab: 'spring.aop.SpringProxyLesson',
+        springAdviceOrderLab: 'spring.aop.SpringAdviceOrderLesson',
+        springPostProcessorLab: 'spring.lifecycle.SpringPostProcessorLesson',
+        springBeanRegistryLab: 'spring.lifecycle.SpringBeanRegistryLesson',
+        springSmartLifecycleLab: 'spring.lifecycle.SpringSmartLifecycleLesson',
+        springStartupTimelineLab: 'spring.lifecycle.SpringStartupTimelineLesson',
+        springSmartSingletonLab: 'spring.lifecycle.SpringSmartSingletonLesson',
+        springCacheLab: 'spring.cache.SpringCacheLesson',
+        springSynchronizedCacheLab: 'spring.cache.SpringSynchronizedCacheLesson',
+        springAsyncLab: 'spring.async.SpringAsyncLesson',
+        springTaskDecoratorLab: 'spring.async.SpringTaskDecoratorLesson',
+        springCronLab: 'spring.async.SpringCronLesson',
+        springTaskSchedulerLab: 'spring.async.SpringTaskSchedulerLesson',
+        springMethodValidationLab: 'spring.validation.SpringMethodValidationLesson',
+        springDataBindingLab: 'spring.validation.SpringDataBindingLesson',
+        springDataBinderGrowthLab: 'spring.validation.SpringDataBinderGrowthLesson',
+        springCrossFieldValidationLab: 'spring.validation.SpringCrossFieldValidationLesson',
+        springValidationSequenceLab: 'spring.validation.SpringValidationSequenceLesson',
+        springRetryLab: 'spring.resilience.SpringRetryLesson',
+        springRetryIdempotencyLab: 'spring.resilience.SpringRetryIdempotencyLesson'
+]
+javaSpringLessonMains.each { taskName, lesson ->
+    tasks.register(taskName, JavaExec) {
+        group = 'application'
+        description = 'Run a standalone Java or Spring lesson without starting LabApplication'
+        classpath = sourceSets.main.runtimeClasspath
+        mainClass = 'com.kuma.cloud.lab.' + lesson
+        jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
+    }
+}
+
+def springJdbcLessonMains = [
+        springJdbcQueryLab: 'jdbc.SpringJdbcQueryLesson',
+        springJdbcAggregateLab: 'jdbc.SpringJdbcAggregateLesson',
+        springTransactionAwareCacheLab: 'cache.SpringTransactionAwareCacheLesson',
+        springJdbcClientLab: 'jdbc.SpringJdbcClientLesson',
+        springJdbcBatchLab: 'jdbc.SpringJdbcBatchLesson',
+        springRetryTransactionLab: 'transaction.SpringRetryTransactionLesson',
+        springSavepointCallbacksLab: 'transaction.SpringSavepointCallbacksLesson',
+        springTransactionEventLab: 'transaction.SpringTransactionEventLesson'
+]
+springJdbcLessonMains.each { taskName, lesson ->
+    tasks.register(taskName, JavaExec) {
+        group = 'application'
+        description = 'Run a standalone Spring lesson with a temporary H2 database'
+        classpath = sourceSets.main.runtimeClasspath + configurations.connectionPoolLabRuntime
+        mainClass = 'com.kuma.cloud.lab.spring.' + lesson
+        jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
+    }
+}
+
+def springTestLessonMains = [
+        springMvcRequestLab: 'mvc.SpringMvcRequestLesson',
+        springMultipartRequestLab: 'mvc.SpringMultipartRequestLesson',
+        springResponseBodyAdviceLab: 'mvc.SpringResponseBodyAdviceLesson',
+        springMvcNegotiationLab: 'mvc.SpringMvcNegotiationLesson',
+        springLocaleNegotiationLab: 'mvc.SpringLocaleNegotiationLesson',
+        springFlashAttributesLab: 'mvc.SpringFlashAttributesLesson',
+        springPathPatternLab: 'mvc.SpringPathPatternLesson',
+        springMatrixVariableLab: 'mvc.SpringMatrixVariableLesson',
+        springArgumentResolverLab: 'mvc.SpringArgumentResolverLesson',
+        springMvcRequestChainLab: 'mvc.SpringMvcRequestChainLesson',
+        springExceptionResolutionLab: 'mvc.SpringExceptionResolutionLesson',
+        springRequestScopeLab: 'mvc.SpringRequestScopeLesson',
+        springInitBinderLab: 'mvc.SpringInitBinderLesson',
+        springAliasForLab: 'mvc.SpringAliasForLesson',
+        springDeferredResultLab: 'mvc.SpringDeferredResultLesson',
+        springStreamingResponseLab: 'mvc.SpringStreamingResponseLesson',
+        springConditionalGetLab: 'mvc.SpringConditionalGetLesson',
+        springHttpRangeLab: 'mvc.SpringHttpRangeLesson',
+        springHttpMethodsLab: 'mvc.SpringHttpMethodsLesson',
+        springRestClientLab: 'http.SpringRestClientLesson',
+        springBeanMethodsLab: 'config.SpringBeanMethodsLesson',
+        springBootPropertiesLab: 'config.SpringBootPropertiesLesson',
+        springDynamicPropertyLab: 'config.SpringDynamicPropertyLesson',
+        springAutoConfigurationLab: 'config.SpringAutoConfigurationLesson'
+]
+springTestLessonMains.each { taskName, lesson ->
+    tasks.register(taskName, JavaExec) {
+        group = 'application'
+        description = 'Run a standalone Spring lesson with the test harnesses'
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = 'com.kuma.cloud.lab.spring.' + lesson
+        jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
+    }
+}
+
+tasks.register('javaSpringLabs') {
+    group = 'application'
+    description = 'Run the Java and Spring follow-up lessons'
+    dependsOn(javaSpringLessonMains.keySet(), springTestLessonMains.keySet(), springJdbcLessonMains.keySet(), 'auditLogLab')
 }
 
 tasks.register('javaConcurrencyLab', JavaExec) {
@@ -283,7 +467,7 @@ tasks.register('socketLab', JavaExec) {
     group = 'application'
     description = 'Run real loopback TCP/UDP and Socket lifecycle lessons'
     classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'com.kuma.cloud.lab.network.SocketLifecycleLesson'
+    mainClass = 'com.kuma.cloud.lab.network.socket.SocketLifecycleLesson'
     args providers.gradleProperty('socketLesson').getOrElse('all')
     jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
 }
@@ -292,7 +476,7 @@ tasks.register('auditLogLab', JavaExec) {
     group = 'application'
     description = 'Run audit-log starter lessons in an isolated Spring AOP context'
     classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'com.kuma.cloud.lab.auditlog.AuditLogLearningDemo'
+    mainClass = 'com.kuma.cloud.lab.spring.auditlog.AuditLogLearningDemo'
     args providers.gradleProperty('auditLesson').getOrElse('all')
     jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
 }
@@ -301,7 +485,7 @@ tasks.register('sessionLab', JavaExec) {
     group = 'application'
     description = 'Run real isolated servlet HTTP Session lessons without Spring or external services'
     classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'com.kuma.cloud.lab.session.SessionLearningDemo'
+    mainClass = 'com.kuma.cloud.lab.network.http.session.SessionLearningDemo'
     args providers.gradleProperty('sessionLesson').getOrElse('all')
     jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
 }
@@ -310,7 +494,7 @@ tasks.register('otelLab', JavaExec) {
     group = 'application'
     description = 'Run OTel SDK lessons; -PotelExport=true also verifies the trace in SkyWalking'
     classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'com.kuma.cloud.lab.observability.OtelLearningDemo'
+    mainClass = 'com.kuma.cloud.lab.observability.tracing.OtelLearningDemo'
     if (providers.gradleProperty('otelExport').getOrElse('false').toBoolean()) {
         args '--export', providers.gradleProperty('otelEndpoint').getOrElse('http://localhost:4318/v1/traces'),
                 providers.gradleProperty('skywalkingQuery').getOrElse('http://localhost:9412')
@@ -321,7 +505,7 @@ tasks.register('monitoringLab', JavaExec) {
     group = 'application'
     description = 'Run live Loki/Prometheus/Alertmanager/OTel/SkyWalking/Grafana experiments'
     classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'com.kuma.cloud.lab.observability.MonitoringMiddlewareLabs'
+    mainClass = 'com.kuma.cloud.lab.observability.monitoring.MonitoringMiddlewareLabs'
     jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
     args providers.gradleProperty('monitoringComponent').getOrElse('all')
 }
@@ -330,7 +514,7 @@ tasks.register('skywalkingLab', JavaExec) {
     group = 'application'
     description = 'Run SkyWalking toolkit lessons; -PskywalkingAgent=<jar> enables native instrumentation'
     classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'com.kuma.cloud.lab.observability.SkyWalkingLearningDemo'
+    mainClass = 'com.kuma.cloud.lab.observability.tracing.SkyWalkingLearningDemo'
     doFirst {
         if (providers.gradleProperty('skywalkingAgent').isPresent()) {
             def agent = file(providers.gradleProperty('skywalkingAgent').get())
@@ -349,7 +533,7 @@ tasks.register('otelDatabaseLab', JavaExec) {
     group = 'application'
     description = 'Run real isolated JDBC transactions with OTel; connection credentials come from environment'
     classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'com.kuma.cloud.lab.observability.DatabaseObservabilityLearningDemo'
+    mainClass = 'com.kuma.cloud.lab.observability.database.DatabaseObservabilityLearningDemo'
     if (providers.gradleProperty('otelExport').getOrElse('false').toBoolean()) {
         args '--export', providers.gradleProperty('otelEndpoint').getOrElse('http://localhost:4318/v1/traces'),
                 providers.gradleProperty('skywalkingQuery').getOrElse('http://localhost:9412')
@@ -360,7 +544,7 @@ tasks.register('skywalkingDatabaseLab', JavaExec) {
     group = 'application'
     description = 'Run real JDBC transactions under the SkyWalking Agent'
     classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'com.kuma.cloud.lab.observability.DatabaseObservabilityLearningDemo'
+    mainClass = 'com.kuma.cloud.lab.observability.database.DatabaseObservabilityLearningDemo'
     args '--native'
     doFirst {
         def agentPath = providers.gradleProperty('skywalkingAgent')

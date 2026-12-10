@@ -1,31 +1,32 @@
 package com.kuma.cloud.lab.javacore.service.impl;
 
-import com.kuma.cloud.lab.javacore.domain.dto.FileReadDTO;
-import com.kuma.cloud.lab.javacore.domain.dto.FileWriteDTO;
+import com.kuma.cloud.lab.javacore.io.domain.dto.FileReadDTO;
+import com.kuma.cloud.lab.javacore.io.domain.dto.FileWriteDTO;
 import com.kuma.cloud.lab.javacore.domain.dto.HashMapInspectDTO;
-import com.kuma.cloud.lab.network.domain.dto.SocketSendDTO;
+import com.kuma.cloud.lab.network.socket.domain.dto.SocketSendDTO;
 import com.kuma.cloud.lab.javacore.domain.vo.ClassLoaderDemoVO;
-import com.kuma.cloud.lab.javacore.domain.vo.FileDemoVO;
-import com.kuma.cloud.lab.javacore.domain.vo.FileEntryVO;
-import com.kuma.cloud.lab.javacore.domain.vo.FileOperationResultVO;
+import com.kuma.cloud.lab.javacore.io.domain.vo.FileDemoVO;
+import com.kuma.cloud.lab.javacore.io.domain.vo.FileEntryVO;
+import com.kuma.cloud.lab.javacore.io.domain.vo.FileOperationResultVO;
 import com.kuma.cloud.lab.javacore.domain.vo.HashMapInspectVO;
 import com.kuma.cloud.lab.javacore.domain.vo.JavaCoreOperationStepVO;
 import com.kuma.cloud.lab.javacore.domain.vo.JavaCoreScenarioVO;
 import com.kuma.cloud.lab.javacore.domain.vo.MarkWordDemoVO;
 import com.kuma.cloud.lab.javacore.domain.vo.MarkWordStateVO;
-import com.kuma.cloud.lab.network.domain.vo.SocketDemoVO;
+import com.kuma.cloud.lab.network.socket.domain.vo.SocketDemoVO;
 import com.kuma.cloud.lab.javacore.service.JavaCoreLabService;
 import com.kuma.cloud.lab.javacore.jvm.ClassLoaderInspector;
-import com.kuma.cloud.lab.javacore.support.FileLabSupport;
+import com.kuma.cloud.lab.javacore.io.FileLabSupport;
 import com.kuma.cloud.lab.javacore.support.HashMapStructureInspector;
 import com.kuma.cloud.lab.javacore.jvm.MarkWordInspector;
-import com.kuma.cloud.lab.network.support.SocketLabSupport;
+import com.kuma.cloud.lab.network.socket.support.SocketLabSupport;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+/** 把单项实验的观测值整理为控制台可以展示的步骤报告。 */
 @Service
 @RequiredArgsConstructor
 public class JavaCoreLabServiceImpl implements JavaCoreLabService {
@@ -35,6 +36,7 @@ public class JavaCoreLabServiceImpl implements JavaCoreLabService {
 
     @Override
     public JavaCoreScenarioVO runScenario() {
+        // 按实验顺序收集结果，每一步保留观测数据和简短说明。
         List<JavaCoreOperationStepVO> steps = new ArrayList<>();
 
         ClassLoaderDemoVO classLoader = demonstrateClassLoading();
@@ -86,6 +88,7 @@ public class JavaCoreLabServiceImpl implements JavaCoreLabService {
 
     @Override
     public MarkWordDemoVO demonstrateMarkWord() {
+        // HTTP 入口为每种状态分别采样。要观察同一对象的连续变化，可以看 MarkWordLesson。
         List<MarkWordStateVO> states = List.of(
                 MarkWordInspector.inspectFreshObject(),
                 MarkWordInspector.inspectAfterHashCode(),
@@ -115,6 +118,7 @@ public class JavaCoreLabServiceImpl implements JavaCoreLabService {
     @Override
     public SocketDemoVO sendSocketMessage(SocketSendDTO dto) {
         try {
+            // 用本机回显服务发送一条消息，把服务状态、请求和响应一起放进报告。
             String response = socketLabSupport.sendAndReceive(dto.getMessage());
             return new SocketDemoVO(
                     socketLabSupport.port(),
@@ -130,6 +134,7 @@ public class JavaCoreLabServiceImpl implements JavaCoreLabService {
     @Override
     public FileDemoVO demonstrateFileOperations() {
         try {
+            // 使用固定的实验文件名，依次覆盖写入、读回、复制并列出目录。
             List<FileOperationResultVO> operations = new ArrayList<>();
             operations.add(fileLabSupport.writeText("demo/hello.txt", "KumaFramework Java 文件实验\n", false));
             operations.add(fileLabSupport.readText("demo/hello.txt"));

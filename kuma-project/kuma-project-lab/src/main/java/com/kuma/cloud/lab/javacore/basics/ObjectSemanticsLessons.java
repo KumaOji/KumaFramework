@@ -7,7 +7,19 @@ import java.util.List;
 import static com.kuma.cloud.lab.support.LabExperimentSupport.check;
 
 /** 四个独立实验，依次练习继承、抽象、构造顺序和值传递。 */
-final class ObjectSemanticsLessons {
+public final class ObjectSemanticsLessons {
+    public static void main(String[] args) {
+        // 默认先观察值传递。构造顺序实验需要在新的 JVM 中运行。
+        String lesson = args.length == 0 ? "passing" : args[0];
+        switch (lesson) {
+            case "passing" -> passing();
+            case "inheritance" -> inheritance();
+            case "abstract" -> abstraction();
+            case "initialization" -> initialization();
+            default -> throw new IllegalArgumentException("未知对象课：" + lesson);
+        }
+    }
+
     private static class Parent {
         String name = "parent-field";
         String describe() { return "parent-method"; }
@@ -162,16 +174,24 @@ final class ObjectSemanticsLessons {
         Box left = new Box(10), right = new Box(20);
         swap(left, right);
         check("交换形参引用不能交换调用方变量", left.value == 10 && right.value == 20, left.value + "/" + right.value);
-        // increment 返回 2。本例只检查返回值，若要更新 number，需要显式接收结果。
-        check("返回新值再赋给调用方", increment(number) == 2 && number == 1, increment(number));
+        // 若想用计算结果更新 number，由调用方接收返回值，此时 number 才变为 2。
+        number = increment(number);
+        check("返回新值再赋给调用方", number == 2, number);
     }
 
     // 下面几组操作可对应上面的检查。重新给形参赋值只会改变方法内的局部变量。
     private static void changePrimitive(int value) { value = 99; }
-    private static void changeBox(Box value) { value.value = 2; value = new Box(99); }
+    private static void changeBox(Box value) {
+        value.value = 2; // 修改调用方也能访问的 Box。
+        value = new Box(99); // 只有当前形参指向新 Box。
+    }
     private static void changeString(String value) { value += "-changed"; }
     private static void changeArray(int[] value) { value[0] = 2; value = new int[] {99, 100}; }
     private static void changeList(List<String> value) { value.add("second"); value = new ArrayList<>(); }
-    private static void swap(Box left, Box right) { Box temporary = left; left = right; right = temporary; }
+    private static void swap(Box left, Box right) {
+        Box temporary = left;
+        left = right;
+        right = temporary;
+    }
     private static int increment(int value) { return value + 1; }
 }

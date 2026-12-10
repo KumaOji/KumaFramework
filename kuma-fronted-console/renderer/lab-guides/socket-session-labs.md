@@ -21,8 +21,8 @@ JDK25，从仓库根目录执行：
 ./gradlew.bat :kuma-project:kuma-project-lab:sessionLab -PsessionLesson=expiry
 ```
 
-Socket 生命周期类 `com.kuma.cloud.lab.network.SocketLifecycleLesson` 只依赖 JDK，可直接运行 main。
-Session 类 `com.kuma.cloud.lab.session.SessionLearningDemo` 使用已有 Tomcat / Servlet 依赖，通过 Gradle 或 IDE 的模块 classpath 运行。
+Socket 生命周期类 `com.kuma.cloud.lab.network.socket.SocketLifecycleLesson` 只依赖 JDK，可直接运行 main。
+Session 类 `com.kuma.cloud.lab.network.http.session.SessionLearningDemo` 使用已有 Tomcat / Servlet 依赖，通过 Gradle 或 IDE 的模块 classpath 运行。
 Session 实验使用真实 Servlet 容器，不是手写 Map 模拟 Session，也无需启动 LabApplication。
 
 ## 1. Socket：长连接与重连

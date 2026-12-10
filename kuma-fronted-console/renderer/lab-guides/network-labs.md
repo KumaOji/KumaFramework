@@ -6,13 +6,19 @@
 ## 运行方式
 
 IDE 运行 `com.kuma.cloud.lab.network.NetworkLearningDemo.main()` 执行全部实验。
-也可以分别运行 `WebhookLesson.main()` 和 `SocketLesson.main()`。
+也可以分别运行 `network.http.webhook.WebhookLesson.main()` 和 `network.socket.SocketLesson.main()`。
 从仓库根目录使用 PowerShell：
 
 ```powershell
 $lab = 'kuma-project/kuma-project-lab'
 New-Item -ItemType Directory -Force "$lab/build/network-lab/classes" | Out-Null
-$sources = Get-ChildItem "$lab/src/main/java/com/kuma/cloud/lab/network" -Filter '*.java' | ForEach-Object FullName
+$network = "$lab/src/main/java/com/kuma/cloud/lab/network"
+$sources = @(
+    "$network/NetworkLearningDemo.java"
+    "$network/http/webhook/WebhookLesson.java"
+    "$network/socket/SocketLesson.java"
+    "$network/socket/SocketLifecycleLesson.java"
+)
 javac --release 25 -encoding UTF-8 -d "$lab/build/network-lab/classes" $sources
 java -cp "$lab/build/network-lab/classes" com.kuma.cloud.lab.network.NetworkLearningDemo
 ```
@@ -46,7 +52,7 @@ body 必须按原始字节验签，不能先解析 JSON 再序列化后计算。
 
 ## TCP：字节流与应用层分帧
 
-原有 `javacore` 的 SocketLabSupport 演示单行回显。新增 SocketLesson 在一个连接上交换三个长度前缀帧：
+在 `network/socket` 中，`SocketLabSupport` 实现单行回显，供原有 `/lab/javacore/socket/send` 接口调用。`SocketLesson` 在一个连接上交换三个长度前缀帧：
 四字节大端长度 + 对应数量的 payload 字节，上限 64 KiB。
 
 1. 把第一条消息的头与数据拆成多次 write；把后两条消息合并成一次 write。接收端按长度解析，不能假定一次 read 对应一次 write。

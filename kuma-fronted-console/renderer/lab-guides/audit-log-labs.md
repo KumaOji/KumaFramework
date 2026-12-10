@@ -16,7 +16,7 @@
 ./gradlew.bat :kuma-project:kuma-project-lab:auditLogLab -PauditLesson=content
 ```
 
-也可直接运行 `com.kuma.cloud.lab.auditlog.AuditLogLearningDemo.main()`。控制台的“日志审计实验”组提供 HTTP 入口与实验卡片。
+也可直接运行 `com.kuma.cloud.lab.spring.auditlog.AuditLogLearningDemo.main()`。控制台的“日志审计实验”组提供 HTTP 入口与实验卡片。
 
 ## 实验步骤与预期
 

@@ -23,9 +23,11 @@ public final class HashMapStructureInspector {
         List<HashMapBucketVO> placements = new ArrayList<>();
 
         for (String key : keys) {
+            // 先保存原始 hash，再把高位混入低位，便于使用数组下标时利用更多位。
             int hash = key.hashCode();
             int spreadHash = spread(hash);
             map.put(key, "value-" + key);
+            // 记录本次 put 之后的容量和桶下标。后续插入触发扩容时，已有 key 的桶位可能移动。
             int tableLength = tableLength(map);
             int bucketIndex = tableLength == 0 ? -1 : (tableLength - 1) & spreadHash;
             placements.add(new HashMapBucketVO(
@@ -46,7 +48,7 @@ public final class HashMapStructureInspector {
     }
 
     public static HashMapInspectVO inspectCollisionDemo() {
-        // 构造相同低位哈希的 key，便于观察链表/红黑树桶
+        // Aa 和 BB 的 String.hashCode 相同，可在输出中对照相同的桶下标。
         List<String> keys = List.of("Aa", "BB", "C#", "D$");
         return inspect(keys);
     }
@@ -90,6 +92,7 @@ public final class HashMapStructureInspector {
 
     private static Object[] tableArray(HashMap<?, ?> map) {
         try {
+            // 这里读取当前 JDK 的私有字段。类路径运行时需开放 java.base/java.util 才能反射访问。
             Field field = HashMap.class.getDeclaredField("table");
             field.setAccessible(true);
             return (Object[]) field.get(map);

@@ -8,7 +8,11 @@ import java.util.stream.Collectors;
 import static com.kuma.cloud.lab.support.LabExperimentSupport.check;
 
 /** 从表达式求值到资源关闭，每个检查对应一个独立的语法现象。 */
-final class SyntaxLesson {
+public final class SyntaxLesson {
+    public static void main(String[] args) {
+        run();
+    }
+
     static void run() {
         System.out.println("--- Java 语法：数值、控制流、字符串、泛型、集合、异常、Stream ---");
         int value = 5;
@@ -56,7 +60,7 @@ final class SyntaxLesson {
         List<Integer> mutable = new ArrayList<>(List.of(1, 2, 3));
         List<? extends Number> producer = mutable;
         List<Number> consumer = new ArrayList<>();
-        copy(producer, consumer);
+        GenericsLesson.copyNumbers(producer, consumer);
         // 创建不可修改的列表快照。之后向 mutable 添加 4 时，快照保留原来的三个元素。
         List<Integer> snapshot = List.copyOf(mutable);
         mutable.add(4);
@@ -65,23 +69,6 @@ final class SyntaxLesson {
         Map<Integer, Integer> squares = mutable.stream().filter(n -> n % 2 == 0)
                 .collect(Collectors.toMap(n -> n, n -> n * n));
         check("Lambda/Stream/filter/collect", squares.equals(Map.of(2, 4, 4, 16)), squares);
-        List<String> events = new ArrayList<>();
-        // 退出时先关闭 second，再关闭 first。两次 close 的异常附在代码块抛出的主异常上。
-        try (Resource first = new Resource("first", events); Resource second = new Resource("second", events)) {
-            throw new IllegalArgumentException("body");
-        } catch (IllegalArgumentException expected) {
-            check("try-with-resources 逆序关闭与 suppressed", events.equals(List.of("second", "first"))
-                    && expected.getSuppressed().length == 2, events);
-        }
-    }
-
-    private static void copy(List<? extends Number> source, List<? super Number> target) {
-        // source 允许读出 Number，target 允许写入 Number，所以可以直接用 addAll。
-        target.addAll(source);
-    }
-
-    private record Resource(String name, List<String> events) implements AutoCloseable {
-        // 先记录关闭顺序，再故意抛出异常，让调用方观察 suppressed 异常。
-        @Override public void close() { events.add(name); throw new IllegalStateException(name); }
+        ResourceLesson.checkSuppressedExceptions();
     }
 }

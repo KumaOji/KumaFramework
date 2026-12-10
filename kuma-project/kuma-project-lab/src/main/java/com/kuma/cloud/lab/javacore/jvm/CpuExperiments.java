@@ -8,6 +8,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static com.kuma.cloud.lab.support.LabExperimentSupport.*;
 
+/** 对照 CPU 时间与经过时间，并观察线程并行和等待状态。 */
 final class CpuExperiments {
     private static volatile long blackhole;
 
@@ -19,6 +20,7 @@ final class CpuExperiments {
         boolean enabledBefore = supported && threads.isThreadCpuTimeEnabled();
         try {
             if (supported && !enabledBefore) threads.setThreadCpuTimeEnabled(true);
+            // nanoTime 测经过时间，ThreadMXBean 测当前平台线程获得的 CPU 执行时间。
             long cpuStart = supported ? threads.getCurrentThreadCpuTime() : -1;
             long wallStart = System.nanoTime();
             long result = sum(0, 2_000_000);
@@ -27,10 +29,11 @@ final class CpuExperiments {
             long busyCpu = supported ? threads.getCurrentThreadCpuTime() - cpuStart : -1;
             cpuStart = supported ? threads.getCurrentThreadCpuTime() : -1;
             wallStart = System.nanoTime();
+            // 这个门闩没有任务释放，等待会在超时后返回 false。两种计时会反映此次等待。
             boolean released = new CountDownLatch(1).await(60, TimeUnit.MILLISECONDS);
             long waitWall = System.nanoTime() - wallStart;
             long waitCpu = supported ? threads.getCurrentThreadCpuTime() - cpuStart : -1;
-            // Checksum independently calculated for the fixed input range, outside the timed work.
+            // 用预先算好的固定输入校验值检查工作结果，校验在计时结束后执行。
             check("CPU 工作结果与有限等待完成", result == 62_000_521_755_456L && !released, result);
             System.out.println("busy wallNs=" + busyWall + ", cpuNs=" + busyCpu);
             System.out.println("wait wallNs=" + waitWall + ", cpuNs=" + waitCpu + ", supported=" + supported);
@@ -46,6 +49,7 @@ final class CpuExperiments {
         long serialNanos = System.nanoTime() - start;
         workers(2, pool -> {
             long parallelStart = System.nanoTime();
+            // 两个半开区间首尾相接。各线程独立累加，调用方把两个结果相加。
             var first = pool.submit(() -> sum(0, 1_000_000));
             var second = pool.submit(() -> sum(1_000_000, 2_000_000));
             long parallel = get(first) + get(second);
@@ -63,6 +67,7 @@ final class CpuExperiments {
         CountDownLatch attempting = new CountDownLatch(1), waiting = new CountDownLatch(1), release = new CountDownLatch(1);
         workers(2, pool -> {
             java.util.concurrent.Future<Boolean> blocked;
+            // 调用方先持有 monitor，再让工作线程竞争同一把锁，方便稳定观察 BLOCKED。
             synchronized (monitor) {
                 blocked = pool.submit(() -> {
                     blockedThread.set(Thread.currentThread()); attempting.countDown();
@@ -75,6 +80,7 @@ final class CpuExperiments {
                         && info.getLockOwnerId() == Thread.currentThread().threadId(), info == null ? "missing" : info.getLockName());
             }
             check("释放 monitor 后工作继续", get(blocked), true);
+            // 另一个任务进行带超时的门闩等待。观察完 TIMED_WAITING 后立即释放。
             var timed = pool.submit(() -> {
                 waitingThread.set(Thread.currentThread()); waiting.countDown();
                 return release.await(5, TimeUnit.SECONDS);

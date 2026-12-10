@@ -46,18 +46,27 @@ Lab 使用框架 `kuma-boot-starter-logger` 的默认 Logback 配置。文件日
 
 ## 源码目录
 
-以下路径相对于 `src/main/java/com/kuma/cloud/lab`。控制台使用原有 HTTP 路径，终端课程继续用原来的 Gradle 任务和课程参数。
+以下路径相对于 `src/main/java/com/kuma/cloud/lab`。按实验主题查找源码，每个主题的 HTTP 控制器和运行实现都可以在该主题目录里找到。控制台使用原有 HTTP 路径，终端课程继续用原来的 Gradle 任务和课程参数。
 
 | 主题 | 源码位置 |
 | --- | --- |
-| Java 语法和对象 | `javacore/basics` |
-| Java 版本功能 | `javacore/jdk` |
-| 类加载、Mark Word、JMM、JVM 内存和运行时 | `javacore/jvm` |
+| Java 语法、对象、JDK 版本和 JVM | `javacore/basics`、`javacore/jdk`、`javacore/jvm` |
+| Java 文件读写 | `javacore/io`，由 `javacore` 的 HTTP 入口调用 |
+| Java 与 C 互操作 | `jni`，C 源码在 `src/main/c` |
 | 线程、Future、volatile、锁与线程池 | `concurrent`、`concurrent/lock`、`concurrent/pool` |
-| 网络通信、Socket 和 Webhook | `network`，HTTP 控制器位于 `network/controller` |
+| TCP/UDP、Socket 生命周期、HTTP Webhook 和 Session | `network/socket`、`network/http/webhook`、`network/http/session` |
+| Spring IOC、生命周期、事件与 AOP 审计 | `spring`、`spring/auditlog` |
 | JDBC、数据库事务和连接池 | `database`、`database/transaction`、`database/pool` |
 | MySQL 语法、进阶实验和 Binlog | `mysql`、`mysql/binlog` |
 | Redis 基础操作和进阶实验 | `redis` |
+| 全文搜索与向量检索 | `search/elasticsearch`、`search/vector` |
+| 链路追踪、监控组件、数据库观测 | `observability/tracing`、`observability/monitoring`、`observability/database` |
+| Kafka 消息实验 | `kafka` |
+| 布隆过滤器与雪花 ID | `algorithms/bloom`、`algorithms/snowflake` |
+| Starter 探测 | `starter` |
+| LeetCode 题解和运行入口 | `../leetcode` |
+
+`LabApplication.java` 负责应用启动与 Starter 导入，`support` 放各主题共用的实验检查、报告和线程池清理代码。
 
 ## 并发与锁实验
 
@@ -198,13 +207,30 @@ kuma:
 
 ## LeetCode 练习
 
-题解源码位于 `src/main/java/com/kuma/cloud/leetcode/`，按四位题号分包（如 `p0001`）。可通过 HTTP 接口浏览题目、运行题解并执行内置测试用例。
+题解、HTTP 接口和用例运行器统一位于 `src/main/java/com/kuma/cloud/leetcode/`。题解按四位题号分包（如 `p0001`），接口在 `controller`，题目和内置用例注册在 `config`。
 
 1. 启动 `LabApplication`。
 2. 查看题目列表：`GET /api/lab/leetcode/problems`
 3. 运行全部内置测试：`POST /api/lab/leetcode/scenario`
 
-新增练习覆盖双指针、二分查找、贪心和动态规划；各题包含思路与复杂度注释、JUnit 边界测试和在线内置用例：
+### 入门题
+
+以下六题从字符串和数组的基本操作练到双指针、集合去重和字符计数。每题包含中文解法注释、复杂度、JUnit 测试和内置用例。
+
+| 题号 | 题目 | 方法 | `input` 示例 |
+| --- | --- | --- | --- |
+| 58 | [最后一个单词的长度](https://leetcode.com/problems/length-of-last-word/) | 从末尾跳过空格，再数单词中的字符 | `{"s":"learn Java  "}` |
+| 66 | [加一](https://leetcode.com/problems/plus-one/) | 从个位逐位处理进位 | `{"digits":[2,9,9]}` |
+| 26 | [删除有序数组中的重复项](https://leetcode.com/problems/remove-duplicates-from-sorted-array/) | 读指针扫描，写指针维护有效前缀 | `{"nums":[-2,-2,0,0,3]}` |
+| 88 | [合并两个有序数组](https://leetcode.com/problems/merge-sorted-array/) | 比较两个数组末尾，从后向前写入 `nums1` | `{"nums1":[1,4,0,0],"m":2,"nums2":[2,5],"n":2}` |
+| 217 | [存在重复元素](https://leetcode.com/problems/contains-duplicate/) | 用 `HashSet` 记录已见元素 | `{"nums":[4,5,6,4]}` |
+| 242 | [有效的字母异位词](https://leetcode.com/problems/valid-anagram/) | 用长度为 26 的数组对比小写字母的出现次数 | `{"s":"baba","t":"aabb"}` |
+
+运行第 26 题时，向 `POST /api/lab/leetcode/run/26` 发送 `{"input":{"nums":[-2,-2,0,0,3]}}`，返回的 `output` 为 `{"length":3,"nums":[-2,0,3]}`。第 88 题在 `output` 中返回合并后的 `nums1`。
+
+### 其他练习
+
+以下题目覆盖双指针、二分查找、贪心和动态规划：
 
 | 题号 | 题目 | 难度 | 方法 | `input` 示例 |
 | --- | --- | --- | --- | --- |
@@ -435,6 +461,14 @@ GET /api/lab/snowflake/parse/1234567890123456789
 
 ## Java 基础机制实验
 
+零基础复习使用 [Java 语法与对象基础实验](../../kuma-fronted-console/renderer/lab-guides/java-basics-labs.md)。该清单按五个阶段列出 24 节课的源码入口与预期结果，也包含注解、反射和 Spring 的续学路线。
+
+基础课结束后，可以用 `javaSpringLabs` 批量运行续学清单中的 Java 常用 API 与 Spring 实验，或选一节单独运行。事务事件课使用临时 H2 数据库，MVC 课复用项目的 Controller。
+
+```powershell
+.\gradlew.bat :kuma-project:kuma-project-lab:javaBasicsLab -PjavaBasicsLesson=syntax-zero
+```
+
 演示类加载、对象头 Mark Word、HashMap 内部结构、TCP Socket 通信与 NIO 文件处理。
 
 1. 启动 `LabApplication`。
@@ -481,6 +515,8 @@ POST /api/lab/javacore/file/write
 Mark Word 观察依赖 [JOL](https://github.com/openjdk/jol)（`jol-core`）。Socket 默认监听 `127.0.0.1:19091`，文件实验目录默认为 `data/lab-javacore`，可在 Nacos `kuma-cloud-lab-dev.yaml` 的 `kuma.lab.javacore` 下调整。
 
 ## Spring 核心机制实验
+
+可以先运行 `springContextLab` 和 `springProxyLab`，在终端观察依赖注入、作用域、事件、生命周期和代理的自调用行为。这两个 Gradle 任务可独立运行，无需启动 `LabApplication`。
 
 覆盖 IOC、事件监听、ApplicationContext 与经典分层架构，适合对照源码理解 Spring 容器工作原理。
 

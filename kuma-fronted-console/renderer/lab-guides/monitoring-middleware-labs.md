@@ -35,7 +35,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File kuma-project/kuma-project-la
 ./gradlew.bat :kuma-project:kuma-project-lab:monitoringLab -PmonitoringComponent=loki
 ```
 
-或者运行 `com.kuma.cloud.lab.observability.MonitoringMiddlewareLabs.main()`，参数为组件名；
+或者运行 `com.kuma.cloud.lab.observability.monitoring.MonitoringMiddlewareLabs.main()`，参数为组件名；
 无参数时运行全部。全部运行输出六份报告，所有 `checks` 应为 true。
 实际组件不可用、协议返回错误或证据查回失败时，实验会失败，不将离线状态伪装成成功。
 

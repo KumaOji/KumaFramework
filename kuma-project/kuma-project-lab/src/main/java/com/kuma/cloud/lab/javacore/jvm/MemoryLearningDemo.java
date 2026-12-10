@@ -2,11 +2,12 @@ package com.kuma.cloud.lab.javacore.jvm;
 
 import com.kuma.cloud.lab.concurrent.lock.LockLearningDemo;
 
-/** JDK-only entry point; checks do not require -ea, Spring or middleware. */
+/** 从锁与线程可见性开始，再依次观察 JMM 和 JVM 内存区域。 */
 public final class MemoryLearningDemo {
     private MemoryLearningDemo() { }
 
     public static void main(String[] args) throws Exception {
+        // 先运行锁实验，再用 JMM 两组样例解释顺序，最后观察对象与内存区域。
         LockLearningDemo.main(new String[0]);
         JmmLesson.run();
         JvmMemoryLesson.run();

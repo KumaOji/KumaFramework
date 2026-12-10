@@ -1,17 +1,17 @@
 package com.kuma.cloud.lab.javacore.controller;
 
 import com.kuma.boot.common.model.result.Result;
-import com.kuma.cloud.lab.javacore.domain.dto.FileReadDTO;
-import com.kuma.cloud.lab.javacore.domain.dto.FileWriteDTO;
+import com.kuma.cloud.lab.javacore.io.domain.dto.FileReadDTO;
+import com.kuma.cloud.lab.javacore.io.domain.dto.FileWriteDTO;
 import com.kuma.cloud.lab.javacore.domain.dto.HashMapInspectDTO;
-import com.kuma.cloud.lab.network.domain.dto.SocketSendDTO;
+import com.kuma.cloud.lab.network.socket.domain.dto.SocketSendDTO;
 import com.kuma.cloud.lab.javacore.domain.vo.ClassLoaderDemoVO;
-import com.kuma.cloud.lab.javacore.domain.vo.FileDemoVO;
-import com.kuma.cloud.lab.javacore.domain.vo.FileOperationResultVO;
+import com.kuma.cloud.lab.javacore.io.domain.vo.FileDemoVO;
+import com.kuma.cloud.lab.javacore.io.domain.vo.FileOperationResultVO;
 import com.kuma.cloud.lab.javacore.domain.vo.HashMapInspectVO;
 import com.kuma.cloud.lab.javacore.domain.vo.JavaCoreScenarioVO;
 import com.kuma.cloud.lab.javacore.domain.vo.MarkWordDemoVO;
-import com.kuma.cloud.lab.network.domain.vo.SocketDemoVO;
+import com.kuma.cloud.lab.network.socket.domain.vo.SocketDemoVO;
 import com.kuma.cloud.lab.javacore.service.JavaCoreLabService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/** Java 核心机制的 HTTP 入口，参数校验后委托 Service 执行实验。 */
 @Tag(name = "Java 基础机制实验")
 @RestController
 @RequestMapping("/lab/javacore")

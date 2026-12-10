@@ -7,7 +7,7 @@ import java.util.List;
 import static com.kuma.cloud.lab.support.LabExperimentSupport.check;
 
 /** 通过几组对象对照，观察引用、动态分派、相等性和浅拷贝。 */
-final class ObjectLesson {
+public final class ObjectLesson {
     private static class Parent {
         String name = "parent-field";
         String describe() { return "parent-method"; }
@@ -21,6 +21,10 @@ final class ObjectLesson {
     private static final class Box { int value = 1; }
     // record 自动生成访问器、equals 和 hashCode。tags 保存的是一个列表引用。
     private record Person(String name, List<String> tags) {}
+
+    public static void main(String[] args) {
+        run();
+    }
 
     static void run() {
         System.out.println("--- 对象：引用、值传递、多态、equals/hashCode、浅拷贝 ---");

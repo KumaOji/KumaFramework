@@ -2,7 +2,7 @@ package com.kuma.cloud.lab.javacore.jdk;
 
 import java.util.List;
 
-/** Representative release features, all run on JDK 25; version denotes feature introduction. */
+/** 按功能首次正式发布的版本组织实验，所有实验统一用 JDK 25 编译和运行。 */
 public final class JdkVersionLearningDemo {
     public static final List<Integer> VERSIONS = List.of(8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 21, 22, 24, 25);
     private JdkVersionLearningDemo() { }
@@ -11,6 +11,7 @@ public final class JdkVersionLearningDemo {
         if (Runtime.version().feature() != 25)
             throw new IllegalStateException("这些实验按 JDK 25 编译与验证，请使用 JDK 25。");
         if (args.length > 1) throw new IllegalArgumentException("Usage: JdkVersionLearningDemo [all|version]");
+        // 无参数或传 all 时遍历版本表。传数字时只运行对应的一组实验。
         List<Integer> selected = args.length == 0 || args[0].equals("all")
                 ? VERSIONS : List.of(Integer.parseInt(args[0]));
         for (int version : selected) {
@@ -38,10 +39,12 @@ public final class JdkVersionLearningDemo {
     }
 
     static void check(boolean condition, String message) {
+        // 直接抛异常，所以 JVM 使用默认启动参数时也会检查结果。
         if (!condition) throw new IllegalStateException(message);
     }
 
     static void expect(Class<? extends Throwable> type, Runnable action) {
+        // 异常类型匹配才算通过。意外异常保留为 cause，方便追查出错位置。
         try { action.run(); }
         catch (Throwable failure) {
             if (type.isInstance(failure)) return;

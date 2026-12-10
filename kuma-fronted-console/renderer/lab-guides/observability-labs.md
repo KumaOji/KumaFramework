@@ -39,7 +39,7 @@ flowchart LR
 ./gradlew.bat :kuma-project:kuma-project-lab:otelLab --console=plain
 ```
 
-或在 IDE 运行 `com.kuma.cloud.lab.observability.OtelLearningDemo.main()`。
+或在 IDE 运行 `com.kuma.cloud.lab.observability.tracing.OtelLearningDemo.main()`。
 实验使用真实 SDK 与内存 exporter，不只是拼出一份 JSON。每次创建独立 SDK，退出时关闭；不注册全局 SDK，不替换 Lab 应用已有的 tracer。
 
 预期输出 `backendStatus=LOCAL_ONLY`，所有 `checks` 为 true。

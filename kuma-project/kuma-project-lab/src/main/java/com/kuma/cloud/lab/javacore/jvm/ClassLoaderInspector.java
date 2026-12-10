@@ -15,11 +15,13 @@ public final class ClassLoaderInspector {
     public static List<ClassLoaderEntryVO> inspectHierarchy() {
         List<ClassLoaderEntryVO> entries = new ArrayList<>();
 
+        // 先采样几个已知类的定义加载器，再单独读取当前线程的上下文加载器。
         entries.add(describe("java.lang.String", "JDK 核心类由 Bootstrap ClassLoader 加载（Java 代码中表现为 null）"));
         entries.add(describe("javax.sql.DataSource", "JDK 扩展/平台类通常由 Platform ClassLoader 加载"));
         entries.add(describe(ClassLoaderInspector.class.getName(), "应用类由 AppClassLoader 加载"));
         entries.add(describeCurrentThreadContext());
 
+        // 从本类的加载器沿 getParent() 向上看层级，遇到 null 时没有可直接取得的 Java 加载器对象。
         ClassLoader app = ClassLoaderInspector.class.getClassLoader();
         entries.add(new ClassLoaderEntryVO(
                 "AppClassLoader",
@@ -53,6 +55,7 @@ public final class ClassLoaderInspector {
 
     private static ClassLoaderEntryVO describe(String className, String note) {
         try {
+            // 单参数 forName 允许初始化类。这个接口只把观察到的加载器信息放进报告。
             Class<?> type = Class.forName(className);
             ClassLoader loader = type.getClassLoader();
             return new ClassLoaderEntryVO(
@@ -66,6 +69,7 @@ public final class ClassLoaderInspector {
     }
 
     private static ClassLoaderEntryVO describeCurrentThreadContext() {
+        // 上下文加载器是线程属性。资源发现和 SPI 等 API 可以选择用它查找实现。
         ClassLoader contextLoader = Thread.currentThread().getContextClassLoader();
         return new ClassLoaderEntryVO(
                 "Thread.contextClassLoader",

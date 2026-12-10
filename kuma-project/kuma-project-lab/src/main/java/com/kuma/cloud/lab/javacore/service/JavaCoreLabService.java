@@ -1,17 +1,18 @@
 package com.kuma.cloud.lab.javacore.service;
 
-import com.kuma.cloud.lab.javacore.domain.dto.FileReadDTO;
-import com.kuma.cloud.lab.javacore.domain.dto.FileWriteDTO;
+import com.kuma.cloud.lab.javacore.io.domain.dto.FileReadDTO;
+import com.kuma.cloud.lab.javacore.io.domain.dto.FileWriteDTO;
 import com.kuma.cloud.lab.javacore.domain.dto.HashMapInspectDTO;
-import com.kuma.cloud.lab.network.domain.dto.SocketSendDTO;
+import com.kuma.cloud.lab.network.socket.domain.dto.SocketSendDTO;
 import com.kuma.cloud.lab.javacore.domain.vo.ClassLoaderDemoVO;
-import com.kuma.cloud.lab.javacore.domain.vo.FileDemoVO;
-import com.kuma.cloud.lab.javacore.domain.vo.FileOperationResultVO;
+import com.kuma.cloud.lab.javacore.io.domain.vo.FileDemoVO;
+import com.kuma.cloud.lab.javacore.io.domain.vo.FileOperationResultVO;
 import com.kuma.cloud.lab.javacore.domain.vo.HashMapInspectVO;
 import com.kuma.cloud.lab.javacore.domain.vo.JavaCoreScenarioVO;
 import com.kuma.cloud.lab.javacore.domain.vo.MarkWordDemoVO;
-import com.kuma.cloud.lab.network.domain.vo.SocketDemoVO;
+import com.kuma.cloud.lab.network.socket.domain.vo.SocketDemoVO;
 
+/** 定义控制台可以单独运行或组合展示的 Java 核心机制实验。 */
 public interface JavaCoreLabService {
 
     JavaCoreScenarioVO runScenario();

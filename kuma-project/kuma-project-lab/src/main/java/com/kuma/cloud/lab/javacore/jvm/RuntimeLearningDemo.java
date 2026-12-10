@@ -2,11 +2,12 @@ package com.kuma.cloud.lab.javacore.jvm;
 
 import com.kuma.cloud.lab.concurrent.pool.PoolExperiments;
 
-/** Bounded mechanism experiments, independent of the Spring application. */
+/** 用命令行选择类加载、内存、CPU 和线程池实验，可直接用 main 启动。 */
 public final class RuntimeLearningDemo {
     private RuntimeLearningDemo() {}
 
     public static void main(String[] args) throws Exception {
+        // 既可以用 memory 等参数运行一组，也可以用 memory-lifetime 等参数直达单项。
         String lesson = args.length == 0 ? "all" : args[0];
         switch (lesson) {
             case "loader-failure" -> LoaderExperiments.failure();
