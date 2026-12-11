@@ -2172,10 +2172,11 @@
       "自动拆箱",
       "valueOf",
       "equals",
-      "null"
+      "null",
+      "条件表达式"
     ],
     "expected": [
-      "List<Integer> 中的 20 和 22 拆箱后加出 42，直接拆箱 null 抛出 NullPointerException。"
+      "List<Integer> 中的 20 和 22 拆箱后加出 42。条件表达式混用 int 和 Integer 时，选中的 null 也会触发拆箱异常。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/basics/WrapperLesson.java",
@@ -2454,7 +2455,7 @@
       "suppressed"
     ],
     "expected": [
-      "退出 try 后读取已关闭的 reader 会失败，两个资源逆序关闭，主异常保留两个受抑制异常。"
+      "资源按声明逆序关闭。对照代码块失败、第二个资源打开失败、只有关闭失败三种情况下的主异常与受抑制异常。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/basics/ResourceLesson.java",
@@ -2995,6 +2996,31 @@
   },
   {
     "kind": "learning",
+    "id": "java-decimal-rounding-boundary",
+    "group": "Java 常用 API",
+    "name": "BigDecimal 舍入时机与整数分",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaDecimalRoundingBoundaryLab",
+    "topics": [
+      "Java",
+      "BigDecimal",
+      "HALF_UP",
+      "HALF_EVEN",
+      "longValueExact",
+      "舍入"
+    ],
+    "expected": [
+      "三项 0.005 元分别舍入合计 0.03 元，先汇总再舍入为 0.02 元。精确转换允许尾随零，但拒绝半分钱。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/number/DecimalRoundingBoundaryLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.javacore.number.DecimalRoundingBoundaryLesson"
+  },
+  {
+    "kind": "learning",
     "id": "java-decimal",
     "group": "Java 常用 API",
     "name": "BigDecimal 金额与舍入",
@@ -3016,6 +3042,31 @@
     ],
     "doc": "/lab-guides/java-basics-labs.md",
     "mainClass": "com.kuma.cloud.lab.javacore.number.DecimalMoneyLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "java-big-integer",
+    "group": "Java 常用 API",
+    "name": "BigInteger 字节符号与精确窄化",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaBigIntegerLab",
+    "topics": [
+      "Java",
+      "BigInteger",
+      "补码",
+      "无符号字节",
+      "bitLength",
+      "longValueExact"
+    ],
+    "expected": [
+      "八个 FF 字节按补码得到 -1，按无符号得到 2^64 - 1。加一产生第 65 位，精确转 long 时报告越界。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/number/BigIntegerLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.javacore.number.BigIntegerLesson"
   },
   {
     "kind": "learning",
@@ -3043,6 +3094,56 @@
   },
   {
     "kind": "learning",
+    "id": "java-clock-window",
+    "group": "Java 常用 API",
+    "name": "Clock 可控时钟与报名截止边界",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaClockWindowLab",
+    "topics": [
+      "Java",
+      "Clock",
+      "Instant",
+      "Duration",
+      "时区",
+      "截止时间"
+    ],
+    "expected": [
+      "固定及偏移时钟覆盖开放前、开放时和截止时。切换时区会改变本地日期，同一瞬时的报名状态一致。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/time/ClockWindowLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.javacore.time.ClockWindowLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "java-local-date-range",
+    "group": "Java 常用 API",
+    "name": "LocalDate 日期区间与构造约束",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaLocalDateRangeLab",
+    "topics": [
+      "Java",
+      "LocalDate",
+      "datesUntil",
+      "record",
+      "闰日",
+      "区间"
+    ],
+    "expected": [
+      "跨闰日的左闭右开区间只包含 2 月 28 日和 29 日。相邻及空区间不发生重叠，倒序区间在构造时被拒绝。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/time/LocalDateRangeLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.javacore.time.LocalDateRangeLesson"
+  },
+  {
+    "kind": "learning",
     "id": "java-time",
     "group": "Java 常用 API",
     "name": "Java 时间、时区与夏令时",
@@ -3059,7 +3160,8 @@
       "日期解析"
     ],
     "expected": [
-      "春季跨夏令时只经过 23 小时。秋季两个同名本地钟点相差一小时，严格模式会拒绝非法日期。"
+      "春季跨夏令时只经过 23 小时。不存在的本地钟点会被 atZone 顺延，ofStrict 则拒绝该时间。",
+      "秋季两个同名本地钟点相差一小时，严格日期解析会拒绝非法日期。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/time/JavaTimeLesson.java"
@@ -3203,10 +3305,12 @@
       "Comparator",
       "TreeSet",
       "thenComparing",
+      "稳定排序",
       "整数溢出"
     ],
     "expected": [
-      "排名为 Ada、Lin、Jo。仅按分数判重剩两项，加入姓名保留三项。直接用相减比较极值会溢出。"
+      "列表稳定排序保留两条同分记录。TreeSet 用比较器判重、查找和删除。加入姓名后保留三项。",
+      "直接用相减比较极值会溢出。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/collections/ComparatorLesson.java"
@@ -3390,6 +3494,31 @@
   },
   {
     "kind": "learning",
+    "id": "java-list-iterator-editing",
+    "group": "Java 常用 API",
+    "name": "ListIterator 游标和编辑规则",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaListIteratorEditingLab",
+    "topics": [
+      "Java",
+      "ListIterator",
+      "ArrayList",
+      "add",
+      "remove",
+      "ConcurrentModificationException"
+    ],
+    "expected": [
+      "前进再后退会返回同一个元素。观察 set、add、remove 的目标，以及 ArrayList 如何检测本例的外部结构修改。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/collections/ListIteratorEditingLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.javacore.collections.ListIteratorEditingLesson"
+  },
+  {
+    "kind": "learning",
     "id": "java-list-views",
     "group": "Java 常用 API",
     "name": "List 固定大小、只读视图与快照",
@@ -3514,6 +3643,30 @@
   },
   {
     "kind": "learning",
+    "id": "java-stream-map-multi",
+    "group": "Java 常用 API",
+    "name": "Stream mapMulti 可变数量的输出",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaStreamMapMultiLab",
+    "topics": [
+      "Java",
+      "Stream",
+      "mapMulti",
+      "mapMultiToInt",
+      "flatMap"
+    ],
+    "expected": [
+      "排除草稿和没有排课的模块，从发布模块得到三节课，使用原始类型流汇总时长为 70 分钟。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/collections/StreamMapMultiLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.javacore.collections.StreamMapMultiLesson"
+  },
+  {
+    "kind": "learning",
     "id": "java-stream-window",
     "group": "Java 常用 API",
     "name": "Stream 滑动窗口与移动平均",
@@ -3536,6 +3689,130 @@
     ],
     "doc": "/lab-guides/java-basics-labs.md",
     "mainClass": "com.kuma.cloud.lab.javacore.collections.StreamWindowLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "java-map-updates",
+    "group": "Java 常用 API",
+    "name": "HashMap 缺键、空值与按键更新",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaMapUpdatesLab",
+    "topics": [
+      "Java",
+      "HashMap",
+      "getOrDefault",
+      "computeIfAbsent",
+      "computeIfPresent",
+      "compute",
+      "merge"
+    ],
+    "expected": [
+      "比较缺键与映射为 null 的默认读取。按需加载库存，删除映射，并用 merge 合并入库增量。验证 compute 回调抛异常后原映射保持不变。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/collections/MapUpdatesLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.javacore.collections.MapUpdatesLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "java-array-runtime-type",
+    "group": "Java 常用 API",
+    "name": "Java 数组运行时类型与复制边界",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaArrayRuntimeTypeLab",
+    "topics": [
+      "Java",
+      "数组",
+      "ArrayStoreException",
+      "Arrays.copyOf",
+      "System.arraycopy"
+    ],
+    "expected": [
+      "将 String 数组赋给 Object[] 变量后，写入整数仍会失败。arraycopy 遇到坏元素时保留已复制的前缀。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/collections/ArrayRuntimeTypeLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.javacore.collections.ArrayRuntimeTypeLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "java-array-binary-search",
+    "group": "Java 常用 API",
+    "name": "Arrays.binarySearch 下标与插入位置",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaArrayBinarySearchLab",
+    "topics": [
+      "Java",
+      "Arrays",
+      "binarySearch",
+      "插入位置",
+      "Comparator"
+    ],
+    "expected": [
+      "搜索范围右端不包含在内，返回值仍使用原数组下标。用同一个比较器排序和查找对象，重复编号可命中任意一项。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/collections/ArrayBinarySearchLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.javacore.collections.ArrayBinarySearchLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "java-int-summary-statistics",
+    "group": "Java 常用 API",
+    "name": "IntSummaryStatistics 缺失值与分批统计",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaIntSummaryStatisticsLab",
+    "topics": [
+      "Java",
+      "OptionalInt",
+      "IntStream",
+      "IntSummaryStatistics",
+      "combine",
+      "平均值"
+    ],
+    "expected": [
+      "跳过缺失分数，保留真实零分。两批有效样本数不同时，由合并后的总和与计数计算平均分。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/collections/IntSummaryStatisticsLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.javacore.collections.IntSummaryStatisticsLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "java-optional-lookup",
+    "group": "Java 常用 API",
+    "name": "Optional.or 按优先级回退查询",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaOptionalLookupLab",
+    "topics": [
+      "Java",
+      "Optional",
+      "or",
+      "Supplier",
+      "短路",
+      "回退"
+    ],
+    "expected": [
+      "按草稿、目录、归档顺序查找。命中时跳过剩余来源，空白标题和缺少键都能触发回退。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/collections/OptionalLookupLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.javacore.collections.OptionalLookupLesson"
   },
   {
     "kind": "learning",
@@ -3566,6 +3843,32 @@
   },
   {
     "kind": "learning",
+    "id": "java-custom-collector",
+    "group": "Java 常用 API",
+    "name": "Collector.of 累加、合并和完成器",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaCustomCollectorLab",
+    "topics": [
+      "Java",
+      "Collector",
+      "supplier",
+      "accumulator",
+      "combiner",
+      "finisher",
+      "并行流"
+    ],
+    "expected": [
+      "顺序和并行流生成相同的已发布课程摘要。完成器生成独立快照，后续修改累加容器不会改变旧结果。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/collections/CustomCollectorLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.javacore.collections.CustomCollectorLesson"
+  },
+  {
+    "kind": "learning",
     "id": "java-stream-reduction",
     "group": "Java 常用 API",
     "name": "并行 Stream 归约与单位元",
@@ -3588,6 +3891,31 @@
     ],
     "doc": "/lab-guides/java-basics-labs.md",
     "mainClass": "com.kuma.cloud.lab.javacore.collections.StreamReductionLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "java-scoped-value-propagation",
+    "group": "Java 并发与内存",
+    "name": "ScopedValue 跨任务传播与重新绑定",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaScopedValuePropagationLab",
+    "topics": [
+      "Java",
+      "ScopedValue",
+      "StructuredTaskScope",
+      "线程池",
+      "上下文传播",
+      "预览"
+    ],
+    "expected": [
+      "结构化子任务继承绑定，普通线程池任务需要显式传值并重新绑定。任务结束后复用线程仍未绑定。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ScopedValuePropagationLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.concurrent.ScopedValuePropagationLesson"
   },
   {
     "kind": "learning",
@@ -3628,11 +3956,13 @@
       "thenCompose",
       "allOf",
       "exceptionally",
+      "exceptionallyCompose",
       "whenComplete",
       "handle"
     ],
     "expected": [
-      "allOf 等待标题和页数。whenComplete 观察异常并继续传播，handle 可用 0 小时恢复结果。"
+      "allOf 等待所有阶段，即使一项已失败。whenComplete 可观察异常，handle 可回退到固定值。",
+      "exceptionallyCompose 回退到备用阶段，等备用阶段完成后才交回结果。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/FutureCompositionLesson.java"
@@ -3909,6 +4239,80 @@
   },
   {
     "kind": "learning",
+    "id": "java-elapsed-time-budget",
+    "group": "Java 并发与内存",
+    "name": "单调时间与多步骤共享超时预算",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaElapsedTimeBudgetLab",
+    "topics": [
+      "Java",
+      "System.nanoTime",
+      "Duration",
+      "超时",
+      "经过时间",
+      "long"
+    ],
+    "expected": [
+      "两步共享 100 毫秒，每步从总额度扣除已用时间。超过截止时间后余额为零，跨 long 边界仍可用差值计算短间隔。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ElapsedTimeBudgetLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.concurrent.ElapsedTimeBudgetLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "java-concurrent-map-load",
+    "group": "Java 并发与内存",
+    "name": "ConcurrentHashMap 按键原子加载",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaConcurrentMapLoadLab",
+    "topics": [
+      "Java",
+      "ConcurrentHashMap",
+      "computeIfAbsent",
+      "并发加载",
+      "CountDownLatch"
+    ],
+    "expected": [
+      "分开读写可重复加载同一个键。computeIfAbsent 只进行一次成功加载，返回 null 或抛出异常后仍可重试。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/ConcurrentMapLoadLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.concurrent.ConcurrentMapLoadLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "java-interrupt-status",
+    "group": "Java 并发与内存",
+    "name": "线程中断标志的读取、清除与恢复",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaInterruptStatusLab",
+    "topics": [
+      "Java",
+      "interrupt",
+      "isInterrupted",
+      "Thread.interrupted",
+      "InterruptedException",
+      "CountDownLatch"
+    ],
+    "expected": [
+      "isInterrupted 读取并保留标志，Thread.interrupted 读后清除。可中断等待抛异常后可以重新设置标志。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/concurrent/InterruptStatusLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.concurrent.InterruptStatusLesson"
+  },
+  {
+    "kind": "learning",
     "id": "java-future-cancellation",
     "group": "Java 并发与内存",
     "name": "FutureTask 启动前取消与运行中取消",
@@ -3955,6 +4359,57 @@
     ],
     "doc": "/lab-guides/java-basics-labs.md",
     "mainClass": "com.kuma.cloud.lab.concurrent.DelayQueueLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "java-buffered-line-boundary",
+    "group": "Java 常用 API",
+    "name": "BufferedReader 换行符与 EOF 边界",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaBufferedLineBoundaryLab",
+    "topics": [
+      "Java",
+      "BufferedReader",
+      "readLine",
+      "CRLF",
+      "空行",
+      "EOF"
+    ],
+    "expected": [
+      "把读缓冲区设为一个字符，验证 CRLF 跨读取时仍只是一处换行。区分空行、末行和文件结束。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/io/BufferedLineBoundaryLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.javacore.io.BufferedLineBoundaryLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "java-file-line-stream",
+    "group": "Java 常用 API",
+    "name": "Files.lines 短路与关闭",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaFileLineStreamLab",
+    "topics": [
+      "Java",
+      "Files.lines",
+      "Stream",
+      "findFirst",
+      "onClose",
+      "try-with-resources"
+    ],
+    "expected": [
+      "首条匹配后不再处理后续行。退出 try 时，关闭回调按注册顺序执行。",
+      "处理异常仍是主异常，第二个关闭异常附在第一个关闭异常上。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/io/FileLineStreamLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.javacore.io.FileLineStreamLesson"
   },
   {
     "kind": "learning",
@@ -4005,6 +4460,33 @@
     ],
     "doc": "/lab-guides/java-basics-labs.md",
     "mainClass": "com.kuma.cloud.lab.javacore.io.Utf8ChunkDecoderLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "java-properties-defaults",
+    "group": "Java 常用 API",
+    "name": "Java Properties 默认值链和保存快照",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaPropertiesDefaultsLab",
+    "topics": [
+      "Java",
+      "Properties",
+      "defaults",
+      "store",
+      "stringPropertyNames",
+      "快照",
+      "占位符"
+    ],
+    "expected": [
+      "保存覆盖项时不会写出继承的默认值。显式复制有效值可保存完整配置快照。",
+      "加载和保存之后，属性值中的占位符仍是原始文本。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/io/PropertiesDefaultsLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.javacore.io.PropertiesDefaultsLesson"
   },
   {
     "kind": "learning",
@@ -4082,6 +4564,31 @@
     ],
     "doc": "/lab-guides/java-basics-labs.md",
     "mainClass": "com.kuma.cloud.lab.javacore.io.FileChannelLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "java-file-mismatch",
+    "group": "Java 常用 API",
+    "name": "Files.mismatch 首个差异字节",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaFileMismatchLab",
+    "topics": [
+      "Java",
+      "Files",
+      "mismatch",
+      "isSameFile",
+      "UTF-8",
+      "文件比较"
+    ],
+    "expected": [
+      "比较不同文件的相同内容、等长文件的首个差异字节，以及较短文件恰好是前缀时的偏移。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/io/FileMismatchLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.javacore.io.FileMismatchLesson"
   },
   {
     "kind": "learning",
@@ -4233,6 +4740,31 @@
   },
   {
     "kind": "learning",
+    "id": "java-form-encoding",
+    "group": "Java 常用 API",
+    "name": "表单编码和 URI 路径中的加号",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaFormEncodingLab",
+    "topics": [
+      "Java",
+      "URLEncoder",
+      "URLDecoder",
+      "URI",
+      "UTF-8",
+      "表单编码"
+    ],
+    "expected": [
+      "表单把空格编码为加号，URI 路径使用 %20。用表单解码器读取整条路径会把路径中的字面加号误读为空格。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/text/FormEncodingLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.javacore.text.FormEncodingLesson"
+  },
+  {
+    "kind": "learning",
     "id": "java-uri-resolution",
     "group": "Java 常用 API",
     "name": "Java URI 相对路径与原始组件",
@@ -4296,10 +4828,12 @@
       "码点",
       "UTF-8",
       "Normalizer",
-      "BreakIterator"
+      "BreakIterator",
+      "Locale.ROOT"
     ],
     "expected": [
-      "区分代码单元、码点与 UTF-8 字节数。五个码点组成两个显示字符，字素边界保留重音和完整表情。"
+      "区分代码单元、码点与 UTF-8 字节数。五个码点组成两个显示字符，字素边界保留重音和完整表情。",
+      "土耳其语大小写规则和 Locale.ROOT 给出不同结果。德语 ß 转为大写时可能扩展成两个字符。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/text/UnicodeTextLesson.java"
@@ -4322,16 +4856,45 @@
       "Matcher",
       "matches",
       "find",
-      "quoteReplacement"
+      "quoteReplacement",
+      "region",
+      "透明边界"
     ],
     "expected": [
-      "find 提取两个编号并保留前导零，按字面点号拆分版本号，替换时保留字面量 $。"
+      "find 提取两个编号并保留前导零，按字面点号拆分版本号，替换时保留字面量 $。",
+      "对照区域锚点与透明边界，验证 find(int) 会重置原匹配区域。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/text/RegexLesson.java"
     ],
     "doc": "/lab-guides/java-basics-labs.md",
     "mainClass": "com.kuma.cloud.lab.javacore.text.RegexLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "java-generic-type-capture",
+    "group": "Java 常用 API",
+    "name": "匿名子类捕获嵌套泛型签名",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaGenericTypeCaptureLab",
+    "topics": [
+      "Java",
+      "ParameterizedType",
+      "TypeVariable",
+      "匿名子类",
+      "泛型",
+      "继承"
+    ],
+    "expected": [
+      "具体的匿名子类签名保留 Map 与 List 的嵌套类型。泛型方法里的匿名子类仍记录方法的类型变量。",
+      "两级继承的签名各自记录直接父类的类型实参。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/reflect/GenericTypeCaptureLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.javacore.reflect.GenericTypeCaptureLesson"
   },
   {
     "kind": "learning",
@@ -4356,6 +4919,80 @@
     ],
     "doc": "/lab-guides/java-basics-labs.md",
     "mainClass": "com.kuma.cloud.lab.javacore.reflect.GenericReflectionLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "java-repeatable-annotation",
+    "group": "Java 常用 API",
+    "name": "可重复注解的容器与继承",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaRepeatableAnnotationLab",
+    "topics": [
+      "Java",
+      "Repeatable",
+      "Inherited",
+      "getAnnotationsByType",
+      "反射"
+    ],
+    "expected": [
+      "按类型读取时展开注解容器。子类没有本地声明时读取父类，声明自己的注解后只读取本地，接口标签不会被实现类继承。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/reflect/RepeatableAnnotationLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.javacore.reflect.RepeatableAnnotationLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "java-runtime-version",
+    "group": "Java 常用 API",
+    "name": "Runtime.Version 解析与版本排序",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaRuntimeVersionLab",
+    "topics": [
+      "Java",
+      "Runtime.Version",
+      "JDK",
+      "构建号",
+      "预发行",
+      "版本比较"
+    ],
+    "expected": [
+      "按数字比较更新号，区分预发行和正式版本，观察可选标识是否参与比较。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jdk/RuntimeVersionLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.javacore.jdk.RuntimeVersionLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "java-class-type-check",
+    "group": "Java 常用 API",
+    "name": "动态类名与 Class 类型检查",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:javaClassTypeCheckLab",
+    "topics": [
+      "Java",
+      "Class",
+      "asSubclass",
+      "isAssignableFrom",
+      "isInstance",
+      "cast"
+    ],
+    "expected": [
+      "先验证从类名加载的类型，再构造实例。不兼容的类在实例化前被拒绝，已有对象转型成功后仍是同一引用。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/reflect/ClassTypeCheckLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.javacore.reflect.ClassTypeCheckLesson"
   },
   {
     "kind": "learning",
@@ -4493,10 +5130,12 @@
       "Process",
       "ProcessHandle",
       "PID",
-      "退出码"
+      "退出码",
+      "进程参数"
     ],
     "expected": [
-      "子进程等待标准输入上的信号。父进程收到相同 PID 的退出通知，读回标准输出和退出码 7。"
+      "子进程等待标准输入上的信号。父进程收到相同 PID 的退出通知，读回标准输出和退出码 7。",
+      "带空格的参数和空参数原样到达子进程。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/ChildProcessLesson.java"
@@ -4568,10 +5207,12 @@
       "Qualifier",
       "prototype",
       "生命周期",
-      "事件"
+      "事件",
+      "DisposableBean"
     ],
     "expected": [
-      "默认实现输出 JSON，限定名指定纯文本。两次查找 prototype 得到不同实例，关闭容器时执行单例销毁回调。"
+      "默认实现输出 JSON，限定名指定纯文本。两次查找 prototype 得到不同实例，关闭容器时执行单例销毁回调。",
+      "一个 Bean 的销毁回调抛出异常后，容器继续销毁它依赖的 Bean。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/ioc/SpringContextLesson.java"
@@ -4602,6 +5243,106 @@
     ],
     "doc": "/lab-guides/java-basics-labs.md",
     "mainClass": "com.kuma.cloud.lab.spring.ioc.SpringBeanScopeLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "spring-lookup-method",
+    "group": "Spring 核心机制",
+    "name": "Spring @Lookup 方法注入与原型 Bean",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springLookupMethodLab",
+    "topics": [
+      "Spring",
+      "Lookup",
+      "prototype",
+      "方法注入",
+      "Bean",
+      "子类"
+    ],
+    "expected": [
+      "容器创建的子类在每次查找时取得新的原型实例。由 @Bean 方法构造的实例仍执行原始方法体。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/ioc/SpringLookupMethodLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.ioc.SpringLookupMethodLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "spring-annotation-search",
+    "group": "Spring 核心机制",
+    "name": "Spring 注解搜索策略与接口元注解",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springAnnotationSearchLab",
+    "topics": [
+      "Spring",
+      "MergedAnnotations",
+      "DIRECT",
+      "INHERITED_ANNOTATIONS",
+      "TYPE_HIERARCHY",
+      "元注解"
+    ],
+    "expected": [
+      "三种策略分别找到零项、一项、两项。类型层次搜索能追踪接口上经组合注解声明的标签及其来源。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/ioc/SpringAnnotationSearchLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.ioc.SpringAnnotationSearchLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "spring-bean-candidate",
+    "group": "Spring 核心机制",
+    "name": "Spring Bean 默认候选与限定注入",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springBeanCandidateLab",
+    "topics": [
+      "Spring",
+      "Bean",
+      "defaultCandidate",
+      "autowireCandidate",
+      "Qualifier",
+      "ObjectProvider"
+    ],
+    "expected": [
+      "非默认候选仍可通过限定注入。禁用自动注入的 Bean 无法通过限定注入，但可按名称查找，类型枚举仍能看到全部三个 Bean。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/ioc/SpringBeanCandidateLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.ioc.SpringBeanCandidateLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "spring-ordered-candidates",
+    "group": "Spring 核心机制",
+    "name": "Spring 有序候选与主 Bean 选择",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springOrderedCandidatesLab",
+    "topics": [
+      "Spring",
+      "ObjectProvider",
+      "orderedStream",
+      "Order",
+      "Primary",
+      "列表注入"
+    ],
+    "expected": [
+      "有序流和注入列表按 @Order 排列，同优先级的两个候选都保留。单 Bean 注入和 getObject 使用 @Primary。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/ioc/SpringOrderedCandidatesLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.ioc.SpringOrderedCandidatesLesson"
   },
   {
     "kind": "learning",
@@ -4667,7 +5408,8 @@
       "Bean 查找"
     ],
     "expected": [
-      "泛型注入后可读取标题和 42 页。原始接口有多个候选时，getIfUnique 返回 null，getIfAvailable 抛异常。"
+      "通过工厂方法的泛型签名注入标题 Reader，通过实现类的继承签名注入页数 Reader。",
+      "ResolvableType 以具体实现类为上下文解析基类字段。原始接口有多个候选时，getIfUnique 返回 null，getIfAvailable 抛异常。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/ioc/SpringGenericInjectionLesson.java"
@@ -4736,10 +5478,12 @@
       "父子容器",
       "ApplicationContext",
       "BeanFactoryUtils",
+      "BeanNotOfRequiredTypeException",
       "事件"
     ],
     "expected": [
-      "子容器优先查本地同名 Bean。父容器接到自己的事件和子事件，子容器只接到本地发布的事件。"
+      "子容器优先查本地同名 Bean。同名 Bean 类型不同时，对照指定名称、按类型枚举和按类型取单个 Bean 的结果。",
+      "父容器接到自己的事件和子事件，子容器只接到本地发布的事件。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/context/SpringContextHierarchyLesson.java"
@@ -4770,6 +5514,30 @@
     ],
     "doc": "/lab-guides/java-basics-labs.md",
     "mainClass": "com.kuma.cloud.lab.spring.context.SpringEventErrorLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "spring-event-executor",
+    "group": "Spring 核心机制",
+    "name": "Spring 事件线程与上下文边界",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springEventExecutorLab",
+    "topics": [
+      "Spring",
+      "ApplicationListener",
+      "SimpleApplicationEventMulticaster",
+      "supportsAsyncExecution",
+      "ScopedValue"
+    ],
+    "expected": [
+      "同步监听器在发布线程完成，异步监听器在执行器线程处理。异步监听器可以从事件数据取得请求编号。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/context/SpringEventExecutorLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.context.SpringEventExecutorLesson"
   },
   {
     "kind": "learning",
@@ -4861,13 +5629,38 @@
       "通配符"
     ],
     "expected": [
-      "classpath: 找到第一个索引。classpath*: 通配符找到目录和 JAR 内同名的两份索引。"
+      "classpath: 找到第一个索引。classpath*: 精确路径找到目录和两个 JAR 中的三份索引。",
+      "通配符只匹配能枚举到的目录入口，缺少目录条目的 JAR 需要使用精确路径查找索引。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/context/SpringResourcePatternLesson.java"
     ],
     "doc": "/lab-guides/java-basics-labs.md",
     "mainClass": "com.kuma.cloud.lab.spring.context.SpringResourcePatternLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "spring-collection-conversion",
+    "group": "Spring 核心机制",
+    "name": "Spring TypeDescriptor 集合元素转换",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springCollectionConversionLab",
+    "topics": [
+      "Spring",
+      "TypeDescriptor",
+      "ConversionService",
+      "泛型",
+      "集合元素"
+    ],
+    "expected": [
+      "仅提供 List.class 时元素仍是字符串。提供整数元素类型后逐项转换，非法数字会在实际转换时报错。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/validation/SpringCollectionConversionLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.validation.SpringCollectionConversionLesson"
   },
   {
     "kind": "learning",
@@ -4892,6 +5685,33 @@
     ],
     "doc": "/lab-guides/java-basics-labs.md",
     "mainClass": "com.kuma.cloud.lab.spring.validation.SpringConditionalConverterLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "spring-property-origin",
+    "group": "Spring 核心机制",
+    "name": "Spring Boot 属性绑定来源和行号",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springPropertyOriginLab",
+    "topics": [
+      "Spring Boot",
+      "Binder",
+      "BindException",
+      "TextResourceOrigin",
+      "配置来源",
+      "properties",
+      "占位符"
+    ],
+    "expected": [
+      "绑定时分别记录覆盖值与默认值的文件和行号。失败时用 BindException 的属性键定位实际使用的来源。",
+      "占位符解析后，绑定来源仍指向引用的声明行。用被引用的属性键可以追踪它的值来自哪一行。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/config/SpringPropertyOriginLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.config.SpringPropertyOriginLesson"
   },
   {
     "kind": "learning",
@@ -4931,10 +5751,12 @@
       "List",
       "Map",
       "配置源",
-      "优先级"
+      "优先级",
+      "方括号键"
     ],
     "expected": [
-      "高优先级 List 整体取代默认 List。Map 保留默认键和未被覆盖的字段，还可加入新键。"
+      "高优先级 List 整体取代默认 List，只有索引 1 的覆盖配置会绑定失败。Map 可以合并键和字段。",
+      "对照标量 Map 和对象 Map 的点号行为，并验证方括号可保留键中的斜杠。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/config/SpringCollectionBindingLesson.java"
@@ -4981,16 +5803,43 @@
       "SimpleEvaluationContext",
       "集合筛选",
       "投影",
-      "求值"
+      "求值",
+      "安全索引"
     ],
     "expected": [
-      "过滤后只留下 Java，缺少编辑时显示待定。解析错误和求值错误可分别识别。"
+      "过滤后只留下 Java，缺少编辑时显示待定。解析错误和求值错误可分别识别。",
+      "安全筛选可在列表引用为空或无匹配时给出默认值。安全索引遇到空列表仍报告越界。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/config/SpringExpressionLesson.java"
     ],
     "doc": "/lab-guides/java-basics-labs.md",
     "mainClass": "com.kuma.cloud.lab.spring.config.SpringExpressionLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "spring-uri-template-encoding",
+    "group": "Spring MVC",
+    "name": "Spring URI 模板变量的编码时机",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springUriTemplateEncodingLab",
+    "topics": [
+      "Spring",
+      "UriComponentsBuilder",
+      "URI 模板",
+      "路径段",
+      "查询参数",
+      "encode"
+    ],
+    "expected": [
+      "先编码模板会保护变量中的斜杠和加号。先展开时会保留组件允许的字符。从已编码的 URI 修改页码可保持原转义。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/http/SpringUriTemplateEncodingLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.http.SpringUriTemplateEncodingLesson"
   },
   {
     "kind": "learning",
@@ -5016,6 +5865,30 @@
     ],
     "doc": "/lab-guides/java-basics-labs.md",
     "mainClass": "com.kuma.cloud.lab.spring.http.JacksonJsonLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "spring-boot-arguments",
+    "group": "Spring 核心机制",
+    "name": "Spring Boot 启动参数与命令行属性源",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springBootArgumentsLab",
+    "topics": [
+      "Spring Boot",
+      "ApplicationArguments",
+      "ApplicationRunner",
+      "CommandLineRunner",
+      "Environment"
+    ],
+    "expected": [
+      "比较原始参数、重复选项、无值开关和位置参数。关闭命令行属性源后，Runner 仍接收参数，但 Environment 使用默认配置。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/config/SpringBootArgumentsLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.config.SpringBootArgumentsLesson"
   },
   {
     "kind": "learning",
@@ -5200,10 +6073,12 @@
       "CGLIB",
       "ProxyFactory",
       "自调用",
-      "final"
+      "final",
+      "IntroductionAdvisor"
     ],
     "expected": [
-      "代理调用 greet 时记录 [greet]。调用 welcome 时只记录 [welcome]。类代理可以按实现类接收，调用 final 方法不会增加记录。"
+      "代理调用 greet 时记录 [greet]。调用 welcome 时只记录 [welcome]。类代理可以按实现类接收，调用 final 方法不会增加记录。",
+      "引介让两个代理实现 SessionLabel，即使它们共享同一个目标，也分别保存会话标签。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/aop/SpringProxyLesson.java"
@@ -5253,7 +6128,7 @@
       "并发"
     ],
     "expected": [
-      "两个请求都已到达同一个缓存键，只有一次源加载。两次请求和随后命中的读取得到同一个值。"
+      "首次加载成功时，两个并发请求共享结果。首次失败时，先到的请求收到原始异常，等待的请求重新加载，后续调用命中缓存。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/cache/SpringSynchronizedCacheLesson.java"
@@ -5274,11 +6149,15 @@
       "TransactionAwareCacheManagerProxy",
       "Cache",
       "putIfAbsent",
+      "evictIfPresent",
+      "clear",
+      "invalidate",
       "提交",
       "H2"
     ],
     "expected": [
-      "事务中的 put 在提交后写入，回滚时跳过。putIfAbsent 立即生效，随后回滚也会保留该缓存项。"
+      "事务中的 put、evict 和 clear 等到提交后才生效。",
+      "putIfAbsent、evictIfPresent 和 invalidate 立即生效，随后回滚也会保留已经发生的缓存变更。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/cache/SpringTransactionAwareCacheLesson.java"
@@ -5300,10 +6179,11 @@
       "CacheEvict",
       "CachePut",
       "unless",
+      "beforeInvocation",
       "缓存键"
     ],
     "expected": [
-      "对照命中、失效后重新读取和直接刷新缓存。CachePut 会执行方法，unless 可根据返回值跳过写缓存。"
+      "对照缓存命中、失效后重新读取和直接刷新缓存。观察方法抛异常时默认 CacheEvict 与 beforeInvocation 的差别。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/cache/SpringCacheLesson.java"
@@ -5325,17 +6205,45 @@
       "EnableAsync",
       "ThreadPoolTaskExecutor",
       "CompletableFuture",
+      "AsyncUncaughtExceptionHandler",
       "自调用",
-      "TaskRejectedException"
+      "TaskRejectedException",
+      "CallerRunsPolicy"
     ],
     "expected": [
-      "工作线程抛出的异常从 Future 读取。线程池与队列都满时，在调用处收到任务拒绝异常。"
+      "返回 Future 的任务可从 Future 读取异常，void 任务的异常由处理器接收。",
+      "线程池饱和时，默认策略抛出任务拒绝异常。CallerRunsPolicy 在提交线程执行任务，返回时 Future 已完成。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/async/SpringAsyncLesson.java"
     ],
     "doc": "/lab-guides/java-basics-labs.md",
     "mainClass": "com.kuma.cloud.lab.spring.async.SpringAsyncLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "spring-async-cancellation",
+    "group": "Spring 核心机制",
+    "name": "Spring @Async 的 Future 取消与线程中断",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springAsyncCancellationLab",
+    "topics": [
+      "Spring",
+      "Async",
+      "Future",
+      "CompletableFuture",
+      "cancel",
+      "中断"
+    ],
+    "expected": [
+      "同一个执行器上，取消 Future 使工作线程收到中断。取消 CompletableFuture 后，任务体仍可在放行后正常退出。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/async/SpringAsyncCancellationLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.async.SpringAsyncCancellationLesson"
   },
   {
     "kind": "learning",
@@ -5374,10 +6282,12 @@
       "CronExpression",
       "CronTrigger",
       "时区",
+      "夏令时",
       "调度"
     ],
     "expected": [
-      "香港工作日上午的计划跳过周末。宽松策略下一次为 10:10，固定策略仍返回错过的 10:05。"
+      "香港工作日上午的计划跳过周末。纽约春季跳过不存在的 02:30，秋季的 01:30 匹配两个实际时刻。",
+      "宽松策略下一次为 10:10，固定策略仍返回错过的 10:05。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/async/SpringCronLesson.java"
@@ -5420,11 +6330,13 @@
       "Spring",
       "Retryable",
       "EnableResilientMethods",
-      "代理",
+      "MethodRetryEvent",
+      "CompletionException",
       "重试"
     ],
     "expected": [
-      "两次暂时失败后第 3 次读取成功。重试耗尽会抛出最后一次异常，参数错误只执行一次。"
+      "两次暂时失败后第 3 次读取成功。重试耗尽时会额外发布终止事件，调用方收到最后一个业务异常。",
+      "includes 可以匹配 CompletionException 的内部原因。参数错误只执行一次。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/resilience/SpringRetryLesson.java"
@@ -5530,6 +6442,31 @@
   },
   {
     "kind": "learning",
+    "id": "spring-validation-message-codes",
+    "group": "Spring 核心机制",
+    "name": "Spring 校验错误码与本地化回退",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springValidationMessageCodesLab",
+    "topics": [
+      "Spring",
+      "DataBinder",
+      "FieldError",
+      "MessageSource",
+      "错误码",
+      "本地化"
+    ],
+    "expected": [
+      "验证字段专用、按类型、通用错误码的顺序。英语用字段模板，法语用类型模板，缺少翻译时保留默认消息。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/validation/SpringValidationMessageCodesLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.validation.SpringValidationMessageCodesLesson"
+  },
+  {
+    "kind": "learning",
     "id": "spring-data-binding",
     "group": "Spring 核心机制",
     "name": "Spring 表单字段绑定、转换和校验",
@@ -5575,6 +6512,33 @@
     ],
     "doc": "/lab-guides/java-basics-labs.md",
     "mainClass": "com.kuma.cloud.lab.spring.validation.SpringDataBinderGrowthLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "spring-after-commit-write",
+    "group": "Spring 核心机制",
+    "name": "Spring 提交后监听器的独立写入",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springAfterCommitWriteLab",
+    "topics": [
+      "Spring",
+      "TransactionalEventListener",
+      "TransactionSynchronization",
+      "AFTER_COMMIT",
+      "REQUIRES_NEW",
+      "H2",
+      "回滚"
+    ],
+    "expected": [
+      "提交后开启新事务写入审计。审计失败时，订单保留，后续监听器仍执行。订单事务回滚则不触发审计。",
+      "直接注册的 afterCommit 回调会向调用方传播异常，已提交的订单仍保留。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/transaction/SpringAfterCommitWriteLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.transaction.SpringAfterCommitWriteLesson"
   },
   {
     "kind": "learning",
@@ -5626,6 +6590,82 @@
     ],
     "doc": "/lab-guides/java-basics-labs.md",
     "mainClass": "com.kuma.cloud.lab.spring.transaction.SpringSavepointCallbacksLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "spring-transaction-thread",
+    "group": "Spring 核心机制",
+    "name": "Spring 事务与工作线程的 JDBC 写入",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springTransactionThreadLab",
+    "topics": [
+      "Spring",
+      "Transactional",
+      "JdbcTemplate",
+      "H2",
+      "线程绑定",
+      "回滚",
+      "自动提交"
+    ],
+    "expected": [
+      "调用线程读到未提交草稿，工作线程读不到。调用线程回滚后草稿消失，工作线程自动提交的记录仍在。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/transaction/SpringTransactionThreadLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.transaction.SpringTransactionThreadLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "spring-transaction-timeout",
+    "group": "Spring 核心机制",
+    "name": "Spring JDBC 事务超时与回滚",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springTransactionTimeoutLab",
+    "topics": [
+      "Spring",
+      "TransactionTemplate",
+      "JdbcTemplate",
+      "TransactionTimedOutException",
+      "H2",
+      "回滚"
+    ],
+    "expected": [
+      "事务内先写入一行，再等到实际截止时间。下一条 SQL 报超时，整笔回滚，随后新事务可以提交。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/transaction/SpringTransactionTimeoutLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.transaction.SpringTransactionTimeoutLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "spring-transaction-future",
+    "group": "Spring 核心机制",
+    "name": "Spring 事务与 CompletableFuture 的失败时机",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springTransactionFutureLab",
+    "topics": [
+      "Spring",
+      "Transactional",
+      "CompletableFuture",
+      "H2",
+      "提交",
+      "回滚"
+    ],
+    "expected": [
+      "返回已异常完成的 Future 会回滚草稿。返回未完成的 Future 时草稿已提交，之后 Future 失败仍可读取原异常，草稿保留。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/transaction/SpringTransactionFutureLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.transaction.SpringTransactionFutureLesson"
   },
   {
     "kind": "learning",
@@ -5729,6 +6769,88 @@
   },
   {
     "kind": "learning",
+    "id": "spring-jdbc-concurrent-insert",
+    "group": "Spring 核心机制",
+    "name": "Spring JDBC 并发插入与唯一键",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springJdbcConcurrentInsertLab",
+    "topics": [
+      "Spring",
+      "JdbcTemplate",
+      "DuplicateKeyException",
+      "H2",
+      "并发",
+      "唯一键",
+      "幂等"
+    ],
+    "expected": [
+      "两边先查不到回执，再竞争插入同一个键。唯一约束只留一行，双方读到同一回执。复用键但改变内容时报告冲突。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/jdbc/SpringJdbcConcurrentInsertLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.jdbc.SpringJdbcConcurrentInsertLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "spring-jdbc-null-mapping",
+    "group": "Spring 核心机制",
+    "name": "Spring JDBC NULL 映射与统计",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springJdbcNullMappingLab",
+    "topics": [
+      "Spring",
+      "JdbcTemplate",
+      "wasNull",
+      "getObject",
+      "COUNT",
+      "SUM",
+      "H2",
+      "BeanPropertyRowMapper",
+      "DataClassRowMapper"
+    ],
+    "expected": [
+      "getInt 把 NULL 和零都读为 0，立即调用 wasNull 或读取为 Integer 可区分。比较 COUNT(*)、COUNT(points) 和 SUM(points)。",
+      "自动映射时，可空 record 保留 NULL。基本类型属性默认报错，允许跳过后保留 Bean 初始值。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/jdbc/SpringJdbcNullMappingLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.jdbc.SpringJdbcNullMappingLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "spring-jdbc-stream",
+    "group": "Spring 核心机制",
+    "name": "Spring JDBC 查询流与连接归还",
+    "description": "在终端运行独立实验，观察检查输出。",
+    "runtime": "JDK 25 · Gradle · 无需中间件",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springJdbcStreamLab",
+    "topics": [
+      "Spring",
+      "JdbcTemplate",
+      "queryForStream",
+      "RowMapper",
+      "H2",
+      "HikariCP",
+      "事务"
+    ],
+    "expected": [
+      "findFirst 只映射一行，事务外关闭流即归还连接，事务内仍由事务持有。",
+      "第二行映射失败后，流关闭，事务回滚先前的写入并归还连接。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/jdbc/SpringJdbcStreamLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.jdbc.SpringJdbcStreamLesson"
+  },
+  {
+    "kind": "learning",
     "id": "spring-jdbc-batch",
     "group": "Spring 核心机制",
     "name": "Spring JDBC 批量写入与事务回滚",
@@ -5741,10 +6863,13 @@
       "batchUpdate",
       "TransactionTemplate",
       "H2",
-      "回滚"
+      "回滚",
+      "自动提交",
+      "EXECUTE_FAILED"
     ],
     "expected": [
-      "H2 在遇到重复键前已插入第一行，事务回滚后该行也消失。修正主键可重试整个批次。"
+      "H2 执行重复主键前后的插入，JDBC 更新计数标出失败项。事务回滚撤销这两条写入，自动提交则保留它们。",
+      "修正主键可重试已经回滚的批次。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/jdbc/SpringJdbcBatchLesson.java"
@@ -5859,20 +6984,24 @@
     "kind": "learning",
     "id": "spring-mvc-negotiation",
     "group": "Spring MVC",
-    "name": "Spring MVC 响应媒体类型协商",
-    "description": "用同一路径的 JSON 和 UTF-8 文本处理方法观察 Accept、权重和 406。",
+    "name": "Spring MVC 请求与响应媒体类型协商",
+    "description": "用同一路径的 JSON 和 UTF-8 文本处理方法观察 Accept、权重与 Content-Type。",
     "runtime": "JDK 25 · Gradle · MockMvc",
     "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springMvcNegotiationLab",
     "topics": [
       "Spring MVC",
+      "consumes",
       "produces",
+      "Content-Type",
       "Accept",
-      "媒体类型",
+      "400",
       "406",
+      "415",
       "MockMvc"
     ],
     "expected": [
-      "只接受 JSON 时得到对象响应。文本的偏好权重更高时返回 UTF-8 文本，仅接受 XML 时得到 406。"
+      "GET 根据权重选择响应格式。同权重下具体类型优先于通配类型。",
+      "POST 对照请求媒体类型不受支持的 415、响应格式无法满足的 406 和 JSON 解析失败的 400。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/test/java/com/kuma/cloud/lab/spring/mvc/SpringMvcNegotiationLesson.java"
@@ -5904,6 +7033,57 @@
     ],
     "doc": "/lab-guides/java-basics-labs.md",
     "mainClass": "com.kuma.cloud.lab.spring.mvc.SpringLocaleNegotiationLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "spring-mvc-api-version",
+    "group": "Spring MVC",
+    "name": "Spring MVC API 版本路由",
+    "description": "用 MockMvc 比较请求头版本、默认版本、基线与固定映射。",
+    "runtime": "JDK 25 · Gradle · MockMvc",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springMvcApiVersionLab",
+    "topics": [
+      "Spring MVC",
+      "ApiVersionConfigurer",
+      "API-Version",
+      "GetMapping",
+      "版本路由"
+    ],
+    "expected": [
+      "缺少版本头时使用 1.0。2.1 使用 2.0+ 基线，2.2 命中固定映射，未支持的 3.0 返回 400。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/test/java/com/kuma/cloud/lab/spring/mvc/SpringMvcApiVersionLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.mvc.SpringMvcApiVersionLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "spring-mvc-formatter",
+    "group": "Spring MVC",
+    "name": "Spring MVC Formatter 本地化日期",
+    "description": "用 MockMvc 验证请求语言如何影响日期参数和默认值的解析，区分缺省、空值和无效日期。",
+    "runtime": "JDK 25 · Gradle · MockMvc",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springMvcFormatterLab",
+    "topics": [
+      "Spring MVC",
+      "Formatter",
+      "ConversionService",
+      "Accept-Language",
+      "日期参数",
+      "defaultValue",
+      "400"
+    ],
+    "expected": [
+      "同一个日期输入在美式和英式请求中表示不同日期，次日用各自格式输出。",
+      "必填日期缺省或为空时，可以从异常中区分缺失发生的阶段。默认日期文本按请求语言解析，无效日期仍会返回 400。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/test/java/com/kuma/cloud/lab/spring/mvc/SpringMvcFormatterLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.mvc.SpringMvcFormatterLesson"
   },
   {
     "kind": "learning",
@@ -6076,6 +7256,56 @@
   },
   {
     "kind": "learning",
+    "id": "spring-mvc-decimal-validation",
+    "group": "Spring MVC",
+    "name": "Spring MVC 金额精度与表单校验",
+    "description": "用 MockMvc 对照金额转换失败、小数位超限、低于最小值和缺失的响应。",
+    "runtime": "JDK 25 · Gradle · MockMvc",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springMvcDecimalValidationLab",
+    "topics": [
+      "Spring MVC",
+      "BigDecimal",
+      "Digits",
+      "DecimalMin",
+      "NotNull",
+      "BindingResult"
+    ],
+    "expected": [
+      "12.34 元返回 1234 分。12.340、0.00、非数字和缺失分别返回对应的 400 校验或转换错误。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/test/java/com/kuma/cloud/lab/spring/mvc/SpringMvcDecimalValidationLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.mvc.SpringMvcDecimalValidationLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "spring-mvc-constructor-binding",
+    "group": "Spring MVC",
+    "name": "Spring MVC record 表单构造器绑定",
+    "description": "通过 MockMvc 观察构造参数别名、索引列表、转换错误和 Bean Validation 错误。",
+    "runtime": "JDK 25 · Gradle · MockMvc",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springMvcConstructorBindingLab",
+    "topics": [
+      "Spring MVC",
+      "ModelAttribute",
+      "BindParam",
+      "record",
+      "构造器绑定",
+      "BindingResult"
+    ],
+    "expected": [
+      "page-size 映射到 pageSize，列表按索引绑定。非数字返回 typeMismatch，0 触发 Min，缺少 page-size 触发 NotNull。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/test/java/com/kuma/cloud/lab/spring/mvc/SpringMvcConstructorBindingLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.mvc.SpringMvcConstructorBindingLesson"
+  },
+  {
+    "kind": "learning",
     "id": "spring-init-binder",
     "group": "Spring MVC",
     "name": "Spring MVC @InitBinder 表单与日期格式",
@@ -6116,13 +7346,38 @@
       "组合注解"
     ],
     "expected": [
-      "route 和 value 映射到同一个路径值。MVC 可访问合并后的路由，两个别名值冲突会报错。"
+      "route 和 value 映射到同一个路径值。显式值和空数组默认值都能覆盖元注解路径。",
+      "在组合注解的别名上声明非空默认值后，MockMvc 可以访问该路径。两个别名值冲突会报错。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/test/java/com/kuma/cloud/lab/spring/mvc/SpringAliasForLesson.java"
     ],
     "doc": "/lab-guides/java-basics-labs.md",
     "mainClass": "com.kuma.cloud.lab.spring.mvc.SpringAliasForLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "spring-streaming-response",
+    "group": "Spring MVC",
+    "name": "Spring MVC StreamingResponseBody 分段响应",
+    "description": "以 MockMvc 观察后台线程写出并刷新第一段，然后放行第二段，最后完成异步分派。",
+    "runtime": "JDK 25 · Gradle · MockMvc",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springStreamingResponseLab",
+    "topics": [
+      "Spring MVC",
+      "StreamingResponseBody",
+      "MockMvc",
+      "asyncDispatch",
+      "flush"
+    ],
+    "expected": [
+      "第一段刷新后异步请求仍在进行。放行后台任务，再分派后读到顺序正确的两段响应。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/test/java/com/kuma/cloud/lab/spring/mvc/SpringStreamingResponseLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.mvc.SpringStreamingResponseLesson"
   },
   {
     "kind": "learning",
@@ -6224,6 +7479,106 @@
   },
   {
     "kind": "learning",
+    "id": "spring-cache-expiry",
+    "group": "Spring 核心机制",
+    "name": "Spring Caffeine 写入过期与访问过期",
+    "description": "推进缓存使用的 ticker，观察两种过期策略对同一个缓存键的刷新时机。",
+    "runtime": "JDK 25 · Gradle · 内嵌缓存",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springCacheExpiryLab",
+    "topics": [
+      "Spring",
+      "Cacheable",
+      "Caffeine",
+      "ticker",
+      "expireAfterWrite",
+      "expireAfterAccess"
+    ],
+    "expected": [
+      "第 4 秒都命中。第 5 秒写入过期策略重载，访问过期策略仍命中。停止访问满 5 秒，访问过期的条目也重载。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/test/java/com/kuma/cloud/lab/spring/cache/SpringCacheExpiryLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.cache.SpringCacheExpiryLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "spring-resource-stream",
+    "group": "Spring MVC",
+    "name": "Spring 一次性资源、重复读取与内容长度",
+    "description": "用 HTTP 消息转换器观察 InputStreamResource 和 ByteArrayResource 的读取次数及长度信息。",
+    "runtime": "JDK 25 · Gradle · MockHttpOutputMessage",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springResourceStreamLab",
+    "topics": [
+      "Spring",
+      "Resource",
+      "InputStreamResource",
+      "ByteArrayResource",
+      "Content-Length",
+      "HttpMessageConverter"
+    ],
+    "expected": [
+      "直接测量一次性流的长度会消费它。HTTP 转换器跳过长度探测并完整写出，字节数组资源可重复写出。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/test/java/com/kuma/cloud/lab/spring/http/SpringResourceStreamLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.http.SpringResourceStreamLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "spring-rest-client-generic-body",
+    "group": "Spring MVC",
+    "name": "RestClient 泛型响应体转换",
+    "description": "用 MockRestServiceServer 对照只传外层类和传入完整泛型时的 JSON 映射。",
+    "runtime": "JDK 25 · Gradle · MockRestServiceServer",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springRestClientGenericBodyLab",
+    "topics": [
+      "Spring",
+      "RestClient",
+      "ParameterizedTypeReference",
+      "Jackson",
+      "JSON",
+      "泛型"
+    ],
+    "expected": [
+      "只传外层类时，内层对象是 Map。保留泛型可得到课程对象，并在遇到非法版号时报告转换错误。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/test/java/com/kuma/cloud/lab/spring/http/SpringRestClientGenericBodyLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.http.SpringRestClientGenericBodyLesson"
+  },
+  {
+    "kind": "learning",
+    "id": "spring-rest-client-line-stream",
+    "group": "Spring MVC",
+    "name": "RestClient 逐行读取 JSON 响应",
+    "description": "用 MockRestServiceServer 提供分段响应，在 exchange 回调内读取并处理每条 JSON 记录。",
+    "runtime": "JDK 25 · Gradle · MockRestServiceServer",
+    "commands": "./gradlew.bat :kuma-project:kuma-project-lab:springRestClientLineStreamLab",
+    "topics": [
+      "Spring",
+      "RestClient",
+      "exchange",
+      "NDJSON",
+      "BufferedReader",
+      "Jackson"
+    ],
+    "expected": [
+      "分段响应恢复出两条课程记录。另一组响应的第三行被截断，异常报告物理行号，第一行已经交付。"
+    ],
+    "sources": [
+      "kuma-project/kuma-project-lab/src/test/java/com/kuma/cloud/lab/spring/http/SpringRestClientLineStreamLesson.java"
+    ],
+    "doc": "/lab-guides/java-basics-labs.md",
+    "mainClass": "com.kuma.cloud.lab.spring.http.SpringRestClientLineStreamLesson"
+  },
+  {
+    "kind": "learning",
     "id": "spring-rest-client",
     "group": "Spring MVC",
     "name": "RestClient 请求编码、错误处理与声明式接口",
@@ -6288,7 +7643,8 @@
       "ResourceBundleMessageSource"
     ],
     "expected": [
-      "中文显示你好，Ada！。缺少日文资源时使用基础文件，缺键时使用调用方指定的默认文案或抛出异常。"
+      "中文显示你好，Ada！。中文资源缺少单个键时读取基础文件。",
+      "没有日文资源时可以回退到基础文件，或通过显式默认语言回退到中文。缺键时使用调用方的默认文案或抛出异常。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/spring/context/SpringMessageSourceLesson.java",
@@ -7236,10 +8592,12 @@
       "shutdown",
       "shutdownNow",
       "Future",
-      "取消"
+      "取消",
+      "CallerRunsPolicy"
     ],
     "expected": [
-      "shutdown完成已接受任务；shutdownNow中断运行任务并返回排队Future，实验显式取消该Future。"
+      "shutdown 完成已接受任务，CallerRunsPolicy 在关闭后丢弃新任务，返回的 Future 仍未完成。",
+      "shutdownNow 中断运行任务并返回排队 Future，实验显式取消该 Future。"
     ],
     "sources": [
       "kuma-project/kuma-project-lab/src/main/java/com/kuma/cloud/lab/javacore/jvm/RuntimeLearningDemo.java",

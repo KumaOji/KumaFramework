@@ -9,6 +9,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.kuma.cloud.lab.support.LabExperimentSupport.*;
@@ -35,13 +36,25 @@ public final class PoolExperiments {
 
     public static void shutdown() throws Exception {
         System.out.println("--- 线程池：shutdown 与 shutdownNow/排队 Future ---");
-        var graceful = Executors.newSingleThreadExecutor();
+        var graceful = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, new ArrayBlockingQueue<>(1));
         try {
             var accepted = graceful.submit(() -> 42);
             graceful.shutdown();
             try { graceful.submit(() -> 0); throw new IllegalStateException("Expected shutdown rejection"); }
             catch (RejectedExecutionException expected) { System.out.println("shutdown 后拒绝新任务 (expected)"); }
             check("shutdown 允许已接受任务完成", get(accepted) == 42, 42);
+
+            graceful.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());
+            var discarded = graceful.submit(() -> 0);
+            try {
+                discarded.get(0, TimeUnit.SECONDS);
+                throw new IllegalStateException("已丢弃的任务不应产生结果");
+            } catch (TimeoutException expected) {
+                check("关闭后 CallerRunsPolicy 丢弃新任务，submit 返回的 Future 仍未完成",
+                        !discarded.isDone(), discarded.isDone());
+            } finally {
+                discarded.cancel(false);
+            }
         } finally { stop(graceful); }
         var abrupt = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, new ArrayBlockingQueue<>(1));
         CountDownLatch entered = new CountDownLatch(1), interrupted = new CountDownLatch(1);

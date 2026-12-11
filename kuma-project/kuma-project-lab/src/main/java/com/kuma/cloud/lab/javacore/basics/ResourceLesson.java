@@ -31,6 +31,8 @@ public final class ResourceLesson {
             check("离开 try 后自动关闭 reader", true, expected.getClass().getSimpleName());
         }
         checkSuppressedExceptions();
+        checkResourceInitializationFailure();
+        checkCloseFailureWithoutBodyFailure();
     }
 
     static void checkSuppressedExceptions() {
@@ -45,6 +47,40 @@ public final class ResourceLesson {
                     && suppressed[0].getMessage().equals("second")
                     && suppressed[1].getMessage().equals("first"), events);
         }
+    }
+
+    private static void checkResourceInitializationFailure() {
+        List<String> events = new ArrayList<>();
+        var openFailure = new IOException("second 无法打开");
+        try (Resource first = new Resource("first", events); Resource second = failToOpen(openFailure, events)) {
+            throw new AssertionError("初始化失败后不应进入代码块");
+        } catch (IOException caught) {
+            Throwable[] suppressed = caught.getSuppressed();
+            check("第二个资源初始化失败后，第一个资源仍然关闭",
+                    events.equals(List.of("open-second", "first")) && caught == openFailure
+                            && suppressed.length == 1 && "first".equals(suppressed[0].getMessage()),
+                    events + " / " + caught);
+        }
+    }
+
+    private static Resource failToOpen(IOException failure, List<String> events) throws IOException {
+        events.add("open-second");
+        throw failure;
+    }
+
+    private static void checkCloseFailureWithoutBodyFailure() {
+        List<String> events = new ArrayList<>();
+        try (Resource first = new Resource("first", events); Resource second = new Resource("second", events)) {
+            events.add("body");
+        } catch (IllegalStateException failure) {
+            Throwable[] suppressed = failure.getSuppressed();
+            check("代码块正常结束时，最先发生的关闭异常成为主异常",
+                    events.equals(List.of("body", "second", "first")) && "second".equals(failure.getMessage())
+                            && suppressed.length == 1 && "first".equals(suppressed[0].getMessage()),
+                    events + " / " + failure);
+            return;
+        }
+        throw new AssertionError("关闭失败应向调用方抛出异常");
     }
 
     private record Resource(String name, List<String> events) implements AutoCloseable {

@@ -1,6 +1,7 @@
 package com.kuma.cloud.lab.javacore.time;
 
 import java.time.Clock;
+import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -37,6 +38,8 @@ public final class JavaTimeLesson {
                 nextNoon.getHour() == 12 && after24Hours.getHour() == 13 && elapsed.equals(Duration.ofHours(23)),
                 nextNoon + " / " + after24Hours + " / " + elapsed);
 
+        checkGap(newYork);
+
         // 纽约结束夏令时时，本地 01:30 出现两次。只保存 LocalDateTime 无法指出到底是哪一次。
         LocalDateTime overlap = LocalDateTime.of(2026, 11, 1, 1, 30);
         ZonedDateTime earlier = overlap.atZone(newYork).withEarlierOffsetAtOverlap();
@@ -62,6 +65,23 @@ public final class JavaTimeLesson {
         } catch (DateTimeParseException expected) {
             LocalDate leapDay = LocalDate.parse("2028-02-29", strict);
             check("严格模式拒绝无效日期，接受合法闰日", leapDay.equals(LocalDate.of(2028, 2, 29)), leapDay);
+        }
+    }
+
+    private static void checkGap(ZoneId zone) {
+        LocalDateTime missing = LocalDateTime.of(2026, 3, 8, 2, 30);
+        var offsets = zone.getRules().getValidOffsets(missing);
+        ZonedDateTime shifted = missing.atZone(zone);
+        check("春季跳时的 02:30 没有有效偏移量，atZone 将它顺延到 03:30",
+                offsets.isEmpty() && shifted.toLocalDateTime().equals(missing.plusHours(1))
+                        && shifted.getOffset().equals(ZoneOffset.ofHours(-4)),
+                offsets + " / " + shifted);
+
+        try {
+            ZonedDateTime.ofStrict(missing, ZoneOffset.ofHours(-5), zone);
+            throw new AssertionError("ofStrict 应拒绝时区规则中不存在的本地时间");
+        } catch (DateTimeException expected) {
+            check("ofStrict 拒绝春季跳时中不存在的 02:30", true, expected.getMessage());
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.kuma.cloud.lab.spring.cache;
 
+import org.springframework.cache.Cache;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.cache.transaction.TransactionAwareCacheManagerProxy;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -8,14 +9,17 @@ import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseBuilder;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseType;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
 import static com.kuma.cloud.lab.support.LabExperimentSupport.check;
 
-/** 对照事务感知缓存的延迟写入与必须立即返回结果的操作。 */
+/** 对照事务感知缓存的延迟操作与立即写入、失效操作。 */
 public final class SpringTransactionAwareCacheLesson {
     private static final String KEY = "java";
+    private static final String PREVIEW = "preview";
+    private static final String PREVIEW_TITLE = "预览标题";
 
     private SpringTransactionAwareCacheLesson() {}
 
@@ -53,17 +57,63 @@ public final class SpringTransactionAwareCacheLesson {
                     "Java 新版".equals(retained) && retained.equals(title(jdbc)), retained);
 
             transaction.executeWithoutResult(status -> {
-                var existing = cache.putIfAbsent("preview", "预览标题");
+                var existing = cache.putIfAbsent(PREVIEW, PREVIEW_TITLE);
                 check("putIfAbsent 立即返回状态并写入缓存",
-                        existing == null && "预览标题".equals(cache.get("preview", String.class)),
-                        cache.get("preview", String.class));
+                        existing == null && PREVIEW_TITLE.equals(cache.get(PREVIEW, String.class)),
+                        cache.get(PREVIEW, String.class));
                 status.setRollbackOnly();
             });
             check("回滚不会撤销已经立即执行的 putIfAbsent",
-                    "预览标题".equals(cache.get("preview", String.class)), cache.get("preview", String.class));
+                    PREVIEW_TITLE.equals(cache.get(PREVIEW, String.class)), cache.get(PREVIEW, String.class));
+
+            checkEvictionBoundaries(cache, transaction, committed);
         } finally {
             database.shutdown();
         }
+    }
+
+    private static void checkEvictionBoundaries(Cache cache, TransactionTemplate transaction, String committed) {
+        var filled = List.of(committed, PREVIEW_TITLE);
+        var onlyCourse = Arrays.asList(committed, null);
+        List<String> empty = Arrays.asList(null, null);
+
+        transaction.executeWithoutResult(status -> {
+            cache.evict(KEY);
+            boolean removed = cache.evictIfPresent(PREVIEW);
+            var entries = cachedTitles(cache);
+            check("evict 延迟到提交，evictIfPresent 立即删除并报告原先存在",
+                    removed && entries.equals(onlyCourse), entries);
+            status.setRollbackOnly();
+        });
+        var afterRollback = cachedTitles(cache);
+        check("回滚跳过待提交的 evict，立即删除的预览标题仍然缺失",
+                afterRollback.equals(onlyCourse), afterRollback);
+
+        cache.put(PREVIEW, PREVIEW_TITLE);
+        transaction.executeWithoutResult(status -> {
+            cache.clear();
+            var entries = cachedTitles(cache);
+            check("clear 在事务提交前仍能读到两条缓存项", entries.equals(filled), entries);
+        });
+        var afterCommit = cachedTitles(cache);
+        check("提交后 clear 移除全部缓存项", afterCommit.equals(empty), afterCommit);
+
+        cache.put(KEY, committed);
+        cache.put(PREVIEW, PREVIEW_TITLE);
+        transaction.executeWithoutResult(status -> {
+            boolean invalidated = cache.invalidate();
+            var entries = cachedTitles(cache);
+            check("invalidate 立即移除全部缓存项并报告此前非空",
+                    invalidated && entries.equals(empty), entries);
+            status.setRollbackOnly();
+        });
+        var afterInvalidationRollback = cachedTitles(cache);
+        check("事务回滚后，立即失效的缓存项仍然缺失",
+                afterInvalidationRollback.equals(empty), afterInvalidationRollback);
+    }
+
+    private static List<String> cachedTitles(Cache cache) {
+        return Arrays.asList(cache.get(KEY, String.class), cache.get(PREVIEW, String.class));
     }
 
     private static String title(JdbcTemplate jdbc) {

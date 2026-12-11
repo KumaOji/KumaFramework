@@ -1,5 +1,6 @@
 package com.kuma.cloud.lab.concurrent;
 
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.atomic.AtomicReference;
@@ -51,5 +52,38 @@ public final class FutureCompositionLesson {
                 observedError.get() == failure && observed.exceptionNow() == failure, observedError.get());
         check("handle 可以把异常完成转成正常值",
                 recoveredHours == 0 && failed.exceptionNow() == failure, recoveredHours);
+
+        checkDeferredRecovery();
+    }
+
+    private static void checkDeferredRecovery() {
+        var primary = new CompletableFuture<String>();
+        var backup = new CompletableFuture<String>();
+        var observed = new AtomicReference<Throwable>();
+        var recovered = primary.exceptionallyCompose(error -> {
+            observed.set(error);
+            return backup;
+        });
+        var failure = new IllegalStateException("主目录暂不可用");
+        primary.completeExceptionally(failure);
+        check("失败后回退到另一个阶段，最终结果等待备用目录完成",
+                observed.get() == failure && !recovered.isDone(), recovered.state());
+        backup.complete("本地目录");
+        check("备用阶段完成后返回结果，原阶段仍保留原异常",
+                "本地目录".equals(recovered.join()) && primary.exceptionNow() == failure,
+                List.of(recovered.resultNow(), primary.state()));
+
+        var failing = CompletableFuture.<String>failedFuture(failure);
+        var pending = new CompletableFuture<String>();
+        var all = CompletableFuture.allOf(failing, pending);
+        check("allOf 在一项失败后仍等待未完成的阶段", !all.isDone(), all.state());
+        pending.complete("另一项完成");
+        try {
+            all.join();
+            throw new IllegalStateException("聚合阶段应报告原异常");
+        } catch (CompletionException expected) {
+            check("最后一项完成后，allOf 报告失败阶段的原因",
+                    expected.getCause() == failure && "另一项完成".equals(pending.resultNow()), expected.getCause());
+        }
     }
 }

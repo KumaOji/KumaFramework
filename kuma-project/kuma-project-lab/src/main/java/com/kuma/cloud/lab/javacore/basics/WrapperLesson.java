@@ -45,5 +45,15 @@ public final class WrapperLesson {
         } catch (NullPointerException expected) {
             check("直接拆箱 null 会抛出 NullPointerException", true, expected.getClass().getSimpleName());
         }
+
+        boolean useDefault = false;
+        Integer kept = useDefault ? Integer.valueOf(0) : missing;
+        check("条件表达式的两支都是 Integer 时，选中的缺失值保持为 null", kept == null, kept);
+        try {
+            Integer invalid = useDefault ? 0 : missing;
+            throw new AssertionError("混用 int 和 Integer 的条件表达式应拆箱，实际得到 " + invalid);
+        } catch (NullPointerException expected) {
+            check("一支改为 int 后，赋给 Integer 之前也会先拆箱", true, expected.getClass().getSimpleName());
+        }
     }
 }

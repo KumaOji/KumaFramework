@@ -14,12 +14,17 @@ public final class ComparatorLesson {
     private record Result(String learner, int score) {}
 
     public static void main(String[] args) {
-        List<Result> input = List.of(new Result("Lin", 90), new Result("Ada", 90), new Result("Jo", 75));
+        List<Result> input = List.of(new Result("Jo", 75), new Result("Lin", 90), new Result("Ada", 90));
 
         // 先按分数降序，同分按姓名升序。reversed 放在 thenComparing 后会把两个规则都反转。
         Comparator<Result> scoreDescending = Comparator.comparingInt(Result::score).reversed();
         Comparator<Result> ranking = scoreDescending.thenComparing(Result::learner);
         List<Result> sorted = new ArrayList<>(input);
+        sorted.sort(scoreDescending);
+        List<String> byScore = sorted.stream().map(Result::learner).toList();
+        check("列表按分数稳定排序，保留两条同分记录及其相对顺序",
+                byScore.equals(List.of("Lin", "Ada", "Jo")), byScore);
+
         sorted.sort(ranking);
         List<String> names = sorted.stream().map(Result::learner).toList();
         check("同分姓名升序，排名为 Ada、Lin、Jo", names.equals(List.of("Ada", "Lin", "Jo")), names);
@@ -31,6 +36,13 @@ public final class ComparatorLesson {
         allRanked.addAll(input);
         check("按分数判重剩 2 项，纳入姓名后保留 3 项",
                 scoreOnly.size() == 2 && allRanked.size() == 3, scoreOnly.size() + " / " + allRanked.size());
+
+        var sameScore = new Result("Sam", 90);
+        check("TreeSet 的 contains 也按比较器匹配，未插入的同分记录可以命中",
+                scoreOnly.contains(sameScore) && scoreOnly.stream().noneMatch(sameScore::equals)
+                        && !allRanked.contains(sameScore), scoreOnly);
+        check("用未插入的同分记录删除时，按分数判重的集合会移除原来的 90 分记录",
+                scoreOnly.remove(sameScore) && List.copyOf(scoreOnly).equals(List.of(input.getFirst())), scoreOnly);
 
         // 不能用 x - y 的正负比较所有 int。极值相减时溢出，可能得到相反的顺序。
         Comparator<Integer> subtract = (left, right) -> left - right;

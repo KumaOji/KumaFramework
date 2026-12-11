@@ -6,8 +6,10 @@ import com.kuma.cloud.lab.spring.lifecycle.PrototypeCounter;
 import com.kuma.cloud.lab.spring.lifecycle.SingletonLifecycleBean;
 import com.kuma.cloud.lab.spring.listener.SpringLabEventListener;
 import com.kuma.cloud.lab.spring.support.SpringLabEventHistory;
+import org.springframework.beans.factory.DisposableBean;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static com.kuma.cloud.lab.support.LabExperimentSupport.check;
@@ -53,5 +55,23 @@ public final class SpringContextLesson {
         List<String> destroyed = history.lifecycleLogs().stream().filter(log -> log.endsWith("@PreDestroy")).toList();
         check("关闭容器时只有单例的销毁回调执行", destroyed.size() == 1
                 && destroyed.getFirst().endsWith("SingletonLifecycleBean @PreDestroy"), destroyed);
+
+        checkDestructionAfterFailure();
+    }
+
+    private static void checkDestructionAfterFailure() {
+        List<String> events = new ArrayList<>();
+        var context = new AnnotationConfigApplicationContext();
+        try (context) {
+            context.registerBean("client", DisposableBean.class, () -> () -> {
+                events.add("client");
+                throw new IllegalStateException("模拟 client 销毁失败");
+            }, definition -> definition.setDependsOn("storage"));
+            context.registerBean("storage", DisposableBean.class, () -> () -> events.add("storage"));
+            context.refresh();
+            check("容器关闭前没有执行销毁回调", events.isEmpty(), events);
+        }
+        check("client 销毁失败后继续销毁其依赖 storage，容器关闭正常返回",
+                !context.isActive() && events.equals(List.of("client", "storage")), events);
     }
 }

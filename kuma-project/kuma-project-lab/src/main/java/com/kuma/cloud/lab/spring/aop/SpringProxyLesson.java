@@ -3,13 +3,15 @@ package com.kuma.cloud.lab.spring.aop;
 import org.aopalliance.intercept.MethodInterceptor;
 import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.aop.support.AopUtils;
+import org.springframework.aop.support.DefaultIntroductionAdvisor;
+import org.springframework.aop.support.DelegatingIntroductionInterceptor;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import static com.kuma.cloud.lab.support.LabExperimentSupport.check;
 
-/** 对照经过 Spring 代理的调用和目标对象内部的自调用。 */
+/** 观察 Spring 代理的拦截边界和通过引介增加的接口。 */
 public final class SpringProxyLesson {
     private SpringProxyLesson() {}
 
@@ -17,6 +19,26 @@ public final class SpringProxyLesson {
         String greet(String name);
 
         String welcome(String name);
+    }
+
+    public interface SessionLabel {
+        String label();
+
+        void rename(String label);
+    }
+
+    private static final class SessionLabelState implements SessionLabel {
+        private String label = "未命名";
+
+        @Override
+        public String label() {
+            return label;
+        }
+
+        @Override
+        public void rename(String label) {
+            this.label = label;
+        }
     }
 
     static class GreetingService implements Greeting {
@@ -74,5 +96,32 @@ public final class SpringProxyLesson {
         intercepted.clear();
         String marker = classProxy.marker();
         check("类代理无法拦截 final 方法", "固定标记".equals(marker) && intercepted.isEmpty(), intercepted);
+
+        checkIntroduction(target, proxy);
+    }
+
+    private static void checkIntroduction(GreetingService target, Greeting plainProxy) {
+        Greeting first = createLabeledProxy(target);
+        Greeting second = createLabeledProxy(target);
+        check("引介让配置过的代理实现 SessionLabel，目标和原代理没有该接口",
+                first instanceof SessionLabel && second instanceof SessionLabel
+                        && !(target instanceof SessionLabel) && !(plainProxy instanceof SessionLabel),
+                List.of(target.getClass().getSimpleName(), first.getClass().getSimpleName()));
+
+        SessionLabel firstLabel = (SessionLabel) first;
+        SessionLabel secondLabel = (SessionLabel) second;
+        firstLabel.rename("Ada 的会话");
+        check("共享同一个目标的代理，各自保存引介接口的状态",
+                "Ada 的会话".equals(firstLabel.label()) && "未命名".equals(secondLabel.label()),
+                List.of(firstLabel.label(), secondLabel.label()));
+        String greeting = first.greet("Ada");
+        check("引介后的代理仍将 Greeting 调用交给目标", greeting.equals(target.greet("Ada")), greeting);
+    }
+
+    private static Greeting createLabeledProxy(GreetingService target) {
+        var factory = new ProxyFactory(target);
+        var interceptor = new DelegatingIntroductionInterceptor(new SessionLabelState());
+        factory.addAdvisor(new DefaultIntroductionAdvisor(interceptor, SessionLabel.class));
+        return (Greeting) factory.getProxy();
     }
 }

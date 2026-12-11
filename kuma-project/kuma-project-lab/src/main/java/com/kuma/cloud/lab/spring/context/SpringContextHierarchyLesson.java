@@ -1,6 +1,7 @@
 package com.kuma.cloud.lab.spring.context;
 
 import org.springframework.beans.factory.BeanFactoryUtils;
+import org.springframework.beans.factory.BeanNotOfRequiredTypeException;
 import org.springframework.context.ApplicationEvent;
 import org.springframework.context.ApplicationListener;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -16,6 +17,8 @@ public final class SpringContextHierarchyLesson {
     private SpringContextHierarchyLesson() {}
 
     record Label(String value) {}
+
+    record Setting(int limit) {}
 
     private static final class LessonEvent extends ApplicationEvent {
         private final String title;
@@ -38,6 +41,7 @@ public final class SpringContextHierarchyLesson {
         try (var parent = new AnnotationConfigApplicationContext()) {
             parent.registerBean("mode", Label.class, () -> new Label("parent"));
             parent.registerBean("shared", Label.class, () -> new Label("shared"));
+            parent.registerBean("setting", Setting.class, () -> new Setting(10));
             parent.addApplicationListener(new Recorder(parentEvents));
             parent.refresh();
 
@@ -45,6 +49,7 @@ public final class SpringContextHierarchyLesson {
             try (var child = new AnnotationConfigApplicationContext()) {
                 child.setParent(parent);
                 child.registerBean("mode", Label.class, () -> new Label("child"));
+                child.registerBean("setting", String.class, () -> "child-setting");
                 child.addApplicationListener(new Recorder(childEvents));
                 child.refresh();
 
@@ -62,6 +67,8 @@ public final class SpringContextHierarchyLesson {
                         local.keySet().equals(Set.of("mode")) && inherited.keySet().equals(Set.of("mode", "shared"))
                                 && inherited.get("mode") == local.get("mode"), List.of(local.keySet(), inherited.keySet()));
 
+                checkDifferentTypesWithSameName(parent, child);
+
                 // 子容器事件向父容器传播。父容器发布的事件不会向下通知各子容器。
                 child.publishEvent(new LessonEvent(child, "child-event"));
                 parent.publishEvent(new LessonEvent(parent, "parent-event"));
@@ -71,5 +78,26 @@ public final class SpringContextHierarchyLesson {
             }
             check("关闭子容器后父容器仍可提供 Bean", parent.isActive() && parent.containsBean("shared"), parent.isActive());
         }
+    }
+
+    private static void checkDifferentTypesWithSameName(AnnotationConfigApplicationContext parent,
+                                                        AnnotationConfigApplicationContext child) {
+        try {
+            child.getBean("setting", Setting.class);
+            throw new AssertionError("子容器的 setting 应触发类型不匹配");
+        } catch (BeanNotOfRequiredTypeException expected) {
+            check("按名称和类型查询时，命中子容器定义后报告类型不匹配",
+                    "setting".equals(expected.getBeanName()) && expected.getRequiredType() == Setting.class
+                            && expected.getActualType() == String.class, expected.getActualType().getSimpleName());
+        }
+
+        var ancestorMatches = BeanFactoryUtils.beansOfTypeIncludingAncestors(child, Setting.class);
+        check("枚举包含祖先的 Setting 时，同名子 Bean 仍会遮蔽父定义",
+                ancestorMatches.isEmpty(), ancestorMatches.keySet());
+
+        Setting parentSetting = parent.getBean("setting", Setting.class);
+        Setting resolvedByType = child.getBean(Setting.class);
+        check("只按类型查找单个 Setting 时，子容器没有本地候选，查找继续到父容器",
+                resolvedByType == parentSetting && resolvedByType.limit() == 10, resolvedByType);
     }
 }

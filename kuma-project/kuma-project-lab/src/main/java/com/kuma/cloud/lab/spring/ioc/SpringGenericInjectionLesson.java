@@ -18,6 +18,25 @@ public final class SpringGenericInjectionLesson {
         T read();
     }
 
+    abstract static class FixedReader<T> implements Reader<T> {
+        private final T value;
+
+        FixedReader(T value) {
+            this.value = value;
+        }
+
+        @Override
+        public T read() {
+            return value;
+        }
+    }
+
+    static final class PageReader extends FixedReader<Integer> {
+        PageReader() {
+            super(42);
+        }
+    }
+
     record ReadingService(Reader<String> title, Reader<Integer> pages) {
         String summary() {
             return title.read() + " / " + pages.read() + " 页";
@@ -25,23 +44,31 @@ public final class SpringGenericInjectionLesson {
     }
 
     static class LessonBeans {
-        // @Bean 方法保留具体泛型返回值。两个 Reader 在运行时可有相同的接口，但声明信息不同。
+        // 标题 Bean 的泛型来自工厂方法。页数 Bean 的泛型来自实现类的继承签名。
         @Bean
         Reader<String> titleReader() {
             return () -> "Spring 容器";
         }
 
         @Bean
-        Reader<Integer> pageReader() {
-            return () -> 42;
+        PageReader pageReader() {
+            return new PageReader();
         }
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws NoSuchFieldException {
+        var value = FixedReader.class.getDeclaredField("value");
+        var declared = ResolvableType.forField(value);
+        var implemented = ResolvableType.forField(value, PageReader.class);
+        check("以 PageReader 为上下文，把基类字段 T 解析为 Integer",
+                declared.resolve() == null && implemented.resolve() == Integer.class,
+                value.getGenericType().getTypeName() + " -> " + implemented);
+
         try (var context = new AnnotationConfigApplicationContext(LessonBeans.class, ReadingService.class)) {
             var service = context.getBean(ReadingService.class);
             check("参数携带泛型，Spring 给标题和页数各注入对应 Bean",
-                    service.summary().equals("Spring 容器 / 42 页"), service.summary());
+                    service.summary().equals("Spring 容器 / 42 页") && service.pages() == context.getBean(PageReader.class),
+                    service.summary());
 
             // 只查找原始 Reader 类相当于省略了筛选条件，两个 Bean 都符合。
             try {

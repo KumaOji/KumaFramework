@@ -49,5 +49,17 @@ public final class UnicodeTextLesson {
         check("五个码点组成两个显示字符",
                 display.codePointCount(0, display.length()) == 5 && clusters.equals(List.of("e\u0301", "👩‍💻")),
                 clusters);
+
+        var turkish = Locale.forLanguageTag("tr");
+        String localized = "TITLE".toLowerCase(turkish);
+        String identifier = "TITLE".toLowerCase(Locale.ROOT);
+        check("土耳其语和 Locale.ROOT 的小写规则会产生不同结果",
+                localized.equals("tıtle") && identifier.equals("title"), List.of(localized, identifier));
+
+        String street = "straße";
+        String uppercase = street.toUpperCase(Locale.GERMAN);
+        check("字符串大写转换可能扩展字符，equalsIgnoreCase 不执行这种扩展",
+                uppercase.equals("STRASSE") && uppercase.length() == street.length() + 1
+                        && !street.equalsIgnoreCase(uppercase), List.of(street, uppercase));
     }
 }

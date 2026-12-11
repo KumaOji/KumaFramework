@@ -63,6 +63,8 @@ wall time含调度、阻塞和运行过程；RUNNABLE也不直接表示线程占
 | pool-shutdown | shutdown拒绝新任务但完成已接受任务；shutdownNow中断运行任务并返回未开始的FutureTask。返回的排队Future原本未完成，实验显式cancel，避免调用方永久等待 |
 | pool-virtual | 创建32个虚拟线程任务，以Semaphore限制下游占用3；观测峰值3，所有任务均为虚拟线程，结束时许可全部归还 |
 
+`pool-shutdown` 还验证了关闭后的 `CallerRunsPolicy`。此时策略会丢弃新任务，`submit` 返回的 `Future` 仍未完成。实验用带超时的 `get` 观察这一状态，并显式取消该 `Future`。[JDK CallerRunsPolicy 文档](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.CallerRunsPolicy.html)
+
 shutdownNow是中断请求，需要任务协作响应；它返回的未开始任务不应被误认为已经取消。本例显式管理这些Future，并等待执行器终止。虚拟线程执行器为每个任务创建虚拟线程，并不采用固定工作线程复用；任务数和数据库等下游容量是不同的约束。
 
 ## HikariCP与PostgreSQL真实连接池

@@ -2,6 +2,8 @@ package com.kuma.cloud.lab.spring.config;
 
 import org.springframework.expression.EvaluationException;
 import org.springframework.expression.ParseException;
+import org.springframework.expression.spel.SpelEvaluationException;
+import org.springframework.expression.spel.SpelMessage;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.expression.spel.support.SimpleEvaluationContext;
 
@@ -35,6 +37,8 @@ public final class SpringExpressionLesson {
         String editor = parser.parseExpression("editor?.name ?: '待定'").getValue(context, String.class);
         check("根对象缺少编辑时显示待定", "待定".equals(editor), editor);
 
+        checkNullSafeCollections(parser, context);
+
         try {
             parser.parseExpression("score >=");
             throw new IllegalStateException("不完整的表达式应该无法解析");
@@ -46,6 +50,31 @@ public final class SpringExpressionLesson {
             throw new IllegalStateException("不存在的属性在求值时应该失败");
         } catch (EvaluationException expected) {
             check("合法语法读取不存在的属性时在求值阶段报错", true, expected.getClass().getSimpleName());
+        }
+    }
+
+    private static void checkNullSafeCollections(SpelExpressionParser parser, SimpleEvaluationContext context) {
+        var firstPassing = parser.parseExpression("#available?.^[score >= #passMark]?.name ?: '无达标课程'");
+        String absent = firstPassing.getValue(context, String.class);
+        context.setVariable("available", List.of(new Course("JDBC", 70, null)));
+        String noMatch = firstPassing.getValue(context, String.class);
+        context.setVariable("available", List.of(new Course("Spring", 81, null), new Course("Java", 90, null)));
+        String found = firstPassing.getValue(context, String.class);
+        check("安全筛选处理空集合引用和无匹配，存在多个达标项时取第一项",
+                "无达标课程".equals(absent) && "无达标课程".equals(noMatch) && "Spring".equals(found),
+                List.of(absent, noMatch, found));
+
+        var firstByIndex = parser.parseExpression("#available?.[0]?.name ?: '无课程'");
+        context.setVariable("available", null);
+        String missingList = firstByIndex.getValue(context, String.class);
+        context.setVariable("available", List.of());
+        try {
+            firstByIndex.getValue(context);
+            throw new IllegalStateException("空列表不应有索引 0");
+        } catch (SpelEvaluationException expected) {
+            check("安全索引能处理 null，访问空列表的索引 0 仍会报错",
+                    "无课程".equals(missingList) && expected.getMessageCode() == SpelMessage.COLLECTION_INDEX_OUT_OF_BOUNDS,
+                    expected.getMessageCode());
         }
     }
 }

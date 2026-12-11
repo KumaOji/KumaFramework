@@ -7,12 +7,14 @@ import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseBuilder;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseType;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.sql.BatchUpdateException;
+import java.sql.Statement;
 import java.util.Arrays;
 import java.util.List;
 
 import static com.kuma.cloud.lab.support.LabExperimentSupport.check;
 
-/** 向 H2 批量插入，验证约束失败前已写入的行也会随事务回滚。 */
+/** 比较 H2 批处理约束失败后，事务回滚和自动提交留下的数据。 */
 public final class SpringJdbcBatchLesson {
     private static final String INSERT = "INSERT INTO lessons(id, title) VALUES (?, ?)";
 
@@ -33,11 +35,12 @@ public final class SpringJdbcBatchLesson {
             try {
                 transaction.executeWithoutResult(status -> {
                     try {
-                        jdbc.batchUpdate(INSERT, List.of(new Object[]{3, "JDBC"}, new Object[]{2, "重复编号"}));
+                        jdbc.batchUpdate(INSERT, batchWithDuplicate(3, 4));
                     } catch (DuplicateKeyException failure) {
+                        checkUpdateCounts(failure);
                         var inside = ids(jdbc);
-                        check("H2 在批次报错前已执行首条插入，事务内暂时能看到它",
-                                inside.equals(List.of(1, 2, 3)), inside);
+                        check("H2 继续执行失败语句之后的插入，事务内可看到两条新记录",
+                                inside.equals(List.of(1, 2, 3, 4)), inside);
                         throw failure;
                     }
                 });
@@ -45,16 +48,39 @@ public final class SpringJdbcBatchLesson {
                 duplicate = true;
             }
             var afterRollback = ids(jdbc);
-            check("重复主键异常离开事务后，首条插入也已回滚",
+            check("重复主键异常离开事务后，两条成功执行的插入都已回滚",
                     duplicate && afterRollback.equals(List.of(1, 2)), afterRollback);
 
             transaction.executeWithoutResult(status -> jdbc.batchUpdate(INSERT,
-                    List.of(new Object[]{3, "JDBC"}, new Object[]{4, "事务"})));
+                    List.of(new Object[]{3, "JDBC"}, new Object[]{5, "修正编号"}, new Object[]{4, "事务"})));
             var committed = ids(jdbc);
-            check("纠正主键后可重新执行同一批次", committed.equals(List.of(1, 2, 3, 4)), committed);
+            check("纠正主键后可重试整个批次", committed.equals(List.of(1, 2, 3, 4, 5)), committed);
+
+            try {
+                jdbc.batchUpdate(INSERT, batchWithDuplicate(6, 7));
+                throw new AssertionError("自动提交模式下重复主键也应使批次报错");
+            } catch (DuplicateKeyException failure) {
+                checkUpdateCounts(failure);
+                var afterFailure = ids(jdbc);
+                check("自动提交下，失败语句前后的两条插入都已保留",
+                        afterFailure.equals(List.of(1, 2, 3, 4, 5, 6, 7)), afterFailure);
+            }
         } finally {
             database.shutdown();
         }
+    }
+
+    private static List<Object[]> batchWithDuplicate(int firstId, int lastId) {
+        return List.of(new Object[]{firstId, "JDBC"}, new Object[]{2, "重复编号"}, new Object[]{lastId, "事务"});
+    }
+
+    private static void checkUpdateCounts(DuplicateKeyException failure) {
+        if (!(failure.getCause() instanceof BatchUpdateException batchFailure)) {
+            throw new AssertionError("预期 Spring 保留 JDBC 批处理异常", failure);
+        }
+        int[] counts = batchFailure.getUpdateCounts();
+        check("H2 的更新计数保留每条语句的执行结果",
+                Arrays.equals(counts, new int[]{1, Statement.EXECUTE_FAILED, 1}), Arrays.toString(counts));
     }
 
     private static List<Integer> ids(JdbcTemplate jdbc) {

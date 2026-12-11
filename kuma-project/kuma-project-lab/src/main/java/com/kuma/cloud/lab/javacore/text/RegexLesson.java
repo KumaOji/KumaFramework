@@ -35,5 +35,33 @@ public final class RegexLesson {
         // replacement 中的 $ 也有特殊含义。按字面使用含 $ 的替换文本时用 quoteReplacement。
         String replaced = ORDER_ID.matcher(message).replaceAll(Matcher.quoteReplacement("$订单"));
         check("替换文本保留字面量 $", replaced.equals("已登记 $订单，另有 $订单 待处理"), replaced);
+
+        checkRegion();
+    }
+
+    private static void checkRegion() {
+        String input = "[ORD-0042] ORD-0100";
+        var anchored = Pattern.compile("^ORD-[0-9]{4}$").matcher(input).region(1, 9);
+        boolean withinRegion = anchored.matches();
+        boolean withinInput = anchored.useAnchoringBounds(false).matches();
+        check("默认锚点使用区域边界，关闭后使用整个输入的边界",
+                withinRegion && !withinInput, List.of(withinRegion, withinInput));
+
+        var lookbehind = Pattern.compile("(?<=\\[)ORD-[0-9]{4}").matcher(input).region(1, 9);
+        boolean opaque = lookbehind.find();
+        boolean transparent = lookbehind.useTransparentBounds(true).find();
+        check("透明边界让后向断言看到区域外的左括号，匹配下标仍来自原输入",
+                !opaque && transparent && lookbehind.start() == 1 && lookbehind.end() == 9,
+                List.of(opaque, transparent, lookbehind.regionStart(), lookbehind.regionEnd()));
+
+        var restricted = ORDER_ID.matcher(input).region(1, 9);
+        boolean firstMatch = restricted.find();
+        boolean secondWithinRegion = restricted.find();
+        // find(int) 会先重置匹配器，因此此前设定的区域也会恢复为整段输入。
+        boolean outsideOriginalRegion = restricted.find(9);
+        check("连续 find 保持区域，find(int) 重置区域后可以读到下一笔订单",
+                firstMatch && !secondWithinRegion && outsideOriginalRegion
+                        && restricted.regionEnd() == input.length() && "0100".equals(restricted.group("number")),
+                List.of(firstMatch, secondWithinRegion, outsideOriginalRegion, restricted.regionEnd()));
     }
 }

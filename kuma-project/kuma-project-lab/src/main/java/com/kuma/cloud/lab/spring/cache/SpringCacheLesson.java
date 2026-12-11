@@ -54,6 +54,16 @@ public final class SpringCacheLesson {
             titles.put(id, title);
         }
 
+        @CacheEvict(cacheNames = TITLES, key = "#p0")
+        public void failWithEvictionAfterInvocation(String id) {
+            throw new TitleUpdateException(id);
+        }
+
+        @CacheEvict(cacheNames = TITLES, key = "#p0", beforeInvocation = true)
+        public void failWithEvictionBeforeInvocation(String id) {
+            throw new TitleUpdateException(id);
+        }
+
         @CachePut(cacheNames = TITLES, key = "#p0", unless = "#result == null")
         public String refresh(String id, String title) {
             putAttempts++;
@@ -71,6 +81,12 @@ public final class SpringCacheLesson {
 
         public int putAttempts() {
             return putAttempts;
+        }
+    }
+
+    private static class TitleUpdateException extends RuntimeException {
+        TitleUpdateException(String id) {
+            super(id);
         }
     }
 
@@ -106,6 +122,37 @@ public final class SpringCacheLesson {
             check("unless 根据返回值阻止写缓存，方法已经执行，原缓存项仍有效",
                     ignored == null && "Java 25".equals(retained)
                             && catalog.putAttempts() == 2 && catalog.storageReads() == 3, retained);
+
+            compareEvictionOnFailure(catalog);
+        }
+    }
+
+    private static void compareEvictionOnFailure(TitleService catalog) {
+        String id = "cache-eviction";
+        String oldTitle = "缓存中的标题";
+        String newTitle = "存储中的新标题";
+        catalog.updateWithoutEviction(id, oldTitle);
+        catalog.lookup(id);
+        catalog.updateWithoutEviction(id, newTitle);
+        int reads = catalog.storageReads();
+
+        expectUpdateFailure(id, () -> catalog.failWithEvictionAfterInvocation(id));
+        String retained = catalog.lookup(id);
+        check("默认 CacheEvict 遇到异常时保留旧缓存",
+                oldTitle.equals(retained) && catalog.storageReads() == reads, retained);
+
+        expectUpdateFailure(id, () -> catalog.failWithEvictionBeforeInvocation(id));
+        String reloaded = catalog.lookup(id);
+        check("beforeInvocation 提前清除缓存，方法抛异常后查询重新读取存储",
+                newTitle.equals(reloaded) && catalog.storageReads() == reads + 1, reloaded);
+    }
+
+    private static void expectUpdateFailure(String id, Runnable operation) {
+        try {
+            operation.run();
+            throw new IllegalStateException("预期标题更新失败");
+        } catch (TitleUpdateException failure) {
+            check("缓存代理传播标题更新异常", id.equals(failure.getMessage()), failure.getMessage());
         }
     }
 }

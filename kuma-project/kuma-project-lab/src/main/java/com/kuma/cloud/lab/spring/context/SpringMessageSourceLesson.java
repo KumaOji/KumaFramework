@@ -16,13 +16,7 @@ public final class SpringMessageSourceLesson {
     public static void main(String[] args) {
         try (var context = new AnnotationConfigApplicationContext()) {
             // 名称 messageSource 是上下文识别消息源的约定。basename 省略 .properties 和语言后缀。
-            context.registerBean("messageSource", ResourceBundleMessageSource.class, () -> {
-                var messages = new ResourceBundleMessageSource();
-                messages.setBasename("lab-i18n/messages");
-                messages.setDefaultEncoding("UTF-8");
-                messages.setFallbackToSystemLocale(false);
-                return messages;
-            });
+            context.registerBean("messageSource", ResourceBundleMessageSource.class, SpringMessageSourceLesson::messageSource);
             context.refresh();
 
             Object[] argsForMessage = {"Ada"};
@@ -35,6 +29,15 @@ public final class SpringMessageSourceLesson {
             String owner = context.getMessage("course.owner", argsForMessage, Locale.ENGLISH);
             check("MessageFormat 保留姓名后的单引号", owner.equals("Ada's lesson"), owner);
 
+            String inherited = context.getMessage("course.owner", argsForMessage, Locale.SIMPLIFIED_CHINESE);
+            check("存在中文资源但缺少当前键时，仍可从基础文件读取", owner.equals(inherited), inherited);
+
+            var explicitDefault = messageSource();
+            explicitDefault.setDefaultLocale(Locale.CHINESE);
+            String configured = explicitDefault.getMessage("course.welcome", argsForMessage, Locale.JAPANESE);
+            check("显式默认语言让没有日文资源的请求回退到中文",
+                    fallback.equals("Welcome, Ada!") && configured.equals(chinese), List.of(fallback, configured));
+
             String missing = context.getMessage("course.missing", null, "暂无文案", Locale.SIMPLIFIED_CHINESE);
             check("含默认消息的重载在缺键时返回默认文案", missing.equals("暂无文案"), missing);
             try {
@@ -44,5 +47,13 @@ public final class SpringMessageSourceLesson {
                 check("无需回退的调用能暴露缺失配置", true, expected.getClass().getSimpleName());
             }
         }
+    }
+
+    private static ResourceBundleMessageSource messageSource() {
+        var messages = new ResourceBundleMessageSource();
+        messages.setBasename("lab-i18n/messages");
+        messages.setDefaultEncoding("UTF-8");
+        messages.setFallbackToSystemLocale(false);
+        return messages;
     }
 }

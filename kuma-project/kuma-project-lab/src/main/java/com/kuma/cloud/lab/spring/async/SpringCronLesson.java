@@ -6,6 +6,7 @@ import org.springframework.scheduling.support.SimpleTriggerContext;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
@@ -28,6 +29,8 @@ public final class SpringCronLesson {
         check("直接复制五字段 crontab 表达式无法解析",
                 !CronExpression.isValidExpression("0 9 * * MON-FRI"), "缺秒字段");
 
+        checkDaylightSavingTransitions();
+
         // 模拟计划 10:00、实际 10:01 开始、10:07 完成。用固定时钟计算，无需启动调度线程或等待。
         Instant finished = Instant.parse("2026-12-09T10:07:00Z");
         var history = new SimpleTriggerContext(Clock.fixed(finished, ZoneOffset.UTC));
@@ -41,5 +44,25 @@ public final class SpringCronLesson {
                 Instant.parse("2026-12-09T10:10:00Z").equals(lenient)
                         && Instant.parse("2026-12-09T10:05:00Z").equals(fixed) && fixed.isBefore(finished),
                 List.of(lenient, fixed));
+    }
+
+    private static void checkDaylightSavingTransitions() {
+        ZoneId newYork = ZoneId.of("America/New_York");
+        var atTwoThirty = CronExpression.parse("0 30 2 * * *");
+        var beforeGap = LocalDateTime.of(2026, 3, 7, 2, 30).atZone(newYork);
+        var afterGap = atTwoThirty.next(beforeGap);
+        check("纽约春季跳过 02:30，下一次匹配是翌日的 02:30",
+                LocalDateTime.of(2026, 3, 9, 2, 30).atZone(newYork).equals(afterGap), afterGap);
+
+        var atOneThirty = CronExpression.parse("0 30 1 * * *");
+        var beforeOverlap = LocalDateTime.of(2026, 10, 31, 1, 30).atZone(newYork);
+        var first = atOneThirty.next(beforeOverlap);
+        check("纽约秋季的第一次 01:30 对应 05:30 UTC",
+                first != null && Instant.parse("2026-11-01T05:30:00Z").equals(first.toInstant()), first);
+
+        var second = atOneThirty.next(first);
+        check("下一次匹配仍是本地 01:30，对应 06:30 UTC",
+                second != null && first.toLocalDateTime().equals(second.toLocalDateTime())
+                        && Instant.parse("2026-11-01T06:30:00Z").equals(second.toInstant()), second);
     }
 }
