@@ -391,6 +391,9 @@ summary { font-size:12px;border-color:var(--border-soft) }
   color:var(--sidebar-muted);
 }
 .brand-small { font-family:var(--font-ui) }
+:root[data-theme="dark"] :is(.brand-symbol,.desktop-app-mark) img {
+  filter:brightness(1.32) saturate(.85);
+}
 .workspace-toggle { color:var(--sidebar-muted);font-size:12px;font-weight:500 }
 .workspace-toggle:hover {
   color:var(--sidebar-ink);
@@ -411,6 +414,14 @@ summary { font-size:12px;border-color:var(--border-soft) }
 }
 #workspace-navigation a.active::before { background:var(--sidebar-accent) }
 #workspace-navigation .workspace-nav-art,.sidebar .nav-badge { border-color:var(--sidebar-line) }
+#workspace-navigation a:is(:hover,.active) .workspace-nav-art {
+  border-color:var(--sidebar-accent);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--sidebar-accent) 16%,transparent);
+}
+#workspace-navigation a.active .nav-badge {
+  color:var(--sidebar-accent);
+  background:var(--sidebar-surface);
+}
 .sidebar .nav-badge { color:var(--sidebar-muted) }
 :root[data-sidebar="expanded"] #workspace-navigation a { font-size:13px;font-weight:500 }
 .console-settings-link {
