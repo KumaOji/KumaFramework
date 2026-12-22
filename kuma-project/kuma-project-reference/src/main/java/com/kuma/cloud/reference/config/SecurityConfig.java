@@ -4,7 +4,9 @@ import jakarta.servlet.DispatcherType;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.client.discovery.DiscoveryClient;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
@@ -56,13 +58,15 @@ public class SecurityConfig {
     @Bean
     @Profile("!" + DEMO_PROFILE)
     JwtDecoder referenceJwtDecoder(
-            @Value("${reference.security.issuer-uri:}") String issuer,
-            @Value("${reference.security.jwk-set-uri:}") String jwkSetUri,
-            @Value("${reference.security.audience:reference}") String audience) {
-        Assert.hasText(issuer, "reference.security.issuer-uri is required");
-        Assert.hasText(audience, "reference.security.audience is required");
-        String issuerBase = issuer.endsWith("/") ? issuer.substring(0, issuer.length() - 1) : issuer;
-        String jwks = StringUtils.hasText(jwkSetUri) ? jwkSetUri : issuerBase + "/oauth2/jwks";
+            @Value("${reference.oauth2.issuer-uri:${reference.security.issuer-uri:}}") String issuer,
+            @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri:${reference.security.jwk-set-uri:}}") String jwkSetUri,
+            @Value("${reference.oauth2.audience:${reference.security.audience:reference}}") String audience,
+            @Value("${kuma.boot.security.oauth2.endpoint.uaa-service-name:}") String serviceName,
+            @Value("${REFERENCE_UAA_JWK_SET_URI:}") String override,
+            ObjectProvider<DiscoveryClient> discovery) {
+        Assert.hasText(issuer, "reference.oauth2.issuer-uri is required");
+        Assert.hasText(audience, "reference.oauth2.audience is required");
+        String jwks = resolveJwks(override, serviceName, discovery.getIfAvailable(), jwkSetUri, issuer);
         var decoder = NimbusJwtDecoder.withJwkSetUri(jwks).jwsAlgorithm(SignatureAlgorithm.RS256).build();
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
                 JwtValidators.createDefaultWithIssuer(issuer),
@@ -71,6 +75,22 @@ public class SecurityConfig {
                 new JwtClaimValidator<String>(JwtClaimNames.SUB, StringUtils::hasText),
                 new JwtClaimValidator<Instant>(JwtClaimNames.EXP, Objects::nonNull)));
         return decoder;
+    }
+
+    static String resolveJwks(String override, String serviceName, DiscoveryClient discovery,
+            String configuredUri, String issuer) {
+        if (StringUtils.hasText(override)) return override;
+        if (StringUtils.hasText(serviceName) && discovery != null) {
+            var instances = discovery.getInstances(serviceName);
+            if (!instances.isEmpty()) {
+                var instance = instances.getFirst();
+                org.slf4j.LoggerFactory.getLogger(SecurityConfig.class).info(
+                        "Resolved UAA JWKS via {} at {}:{}", serviceName, instance.getHost(), instance.getPort());
+                return instance.getUri().resolve("/oauth2/jwks").toString();
+            }
+        }
+        if (StringUtils.hasText(configuredUri)) return configuredUri;
+        return (issuer.endsWith("/") ? issuer : issuer + "/") + "oauth2/jwks";
     }
 
     @Bean

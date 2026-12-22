@@ -122,7 +122,15 @@ reference 在 config 下通过 `@ImportAutoConfiguration` 选择 core、logger�
 
 ### UAA 认证和数据权限
 
-默认校验 UAA 签发的 RS256 JWT。设置 `REFERENCE_UAA_ISSUER_URI` 为令牌的 `iss`，例如本地 UAA 的 `http://localhost:33336`。JWKS 默认从签发方的 `/oauth2/jwks` 获取，可用 `REFERENCE_UAA_JWK_SET_URI` 指向受信任的内部地址。`REFERENCE_UAA_AUDIENCE` 默认为 `reference`，需与 UAA 发给客户端的令牌受众一致。
+默认校验 UAA 签发的 RS256 JWT。开发环境从 Nacos 的 `base / DEFAULT_GROUP / kuma-reference-dev.yaml` 读取 `reference.oauth2.issuer-uri` 和 `reference.oauth2.audience`，默认值分别为 `http://localhost:33336` 和 `reference`。可用 `REFERENCE_UAA_ISSUER_URI` 和 `REFERENCE_UAA_AUDIENCE` 覆盖。签发方必须与令牌的 `iss` 完全一致。
+
+启动时优先使用显式指定的 `REFERENCE_UAA_JWK_SET_URI`。未指定时，通过 `kuma.boot.security.oauth2.endpoint.uaa-service-name` 在注册中心查找 `kuma-cloud-uaa`，从首个实例的 `/oauth2/jwks` 获取公钥。没有实例时使用 `spring.security.oauth2.resourceserver.jwt.jwk-set-uri`，缺省时使用签发方地址下的 `/oauth2/jwks`。实例地址改变后需重启 reference 重新选择。服务发现不会改变令牌签发方校验。
+
+#### 命令行登录验证
+
+1. 在本机 UAA 的 MySQL 库 `kuma_uaa` 执行 [uaa-local.sql](sql/mysql/uaa-local.sql)。该脚本注册公开客户端 `reference` 和五项权限，保留已有记录，不给角色自动授权。
+2. 在 UAA 给测试用户的角色分配 `reference:orders:read` 和 `reference:scope:sandbox`。启动 UAA 和 dev 环境的 reference。
+3. 在仓库根目录运行 `python kuma-project/kuma-project-reference/scripts/check-uaa.py`。脚本使用授权码和 PKCE，临时监听 `http://127.0.0.1:19093/callback`。在浏览器登录并同意授权后，脚本用访问令牌查询一页沙箱订单，只输出 HTTP 状态，不保存令牌。
 
 在 UAA 注册客户端并给用户角色分配所需权限。使用该客户端的用户访问令牌，请求通过 `Authorization: Bearer <access_token>` 发送。权限取自 UAA 的 `authorities` 声明，订单权限与数据范围权限需同时具备。
 

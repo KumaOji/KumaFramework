@@ -12,6 +12,11 @@ server:
     connection-timeout: 5s
 
 spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${kuma.boot.security.oauth2.endpoint.uaa-service-uri}/oauth2/jwks
   autoconfigure:
     exclude:
       # Reference 使用 Lettuce 连接 Redis。
@@ -85,6 +90,11 @@ mybatis-plus:
 
 kuma:
   boot:
+    security:
+      oauth2:
+        endpoint:
+          uaa-service-name: kuma-cloud-uaa
+          uaa-service-uri: ${reference.oauth2.issuer-uri}
     data:
       mybatis:
         enabled: true
@@ -104,6 +114,9 @@ kuma:
         enabled: false
 
 reference:
+  oauth2:
+    issuer-uri: ${REFERENCE_UAA_ISSUER_URI:http://localhost:33336}
+    audience: ${REFERENCE_UAA_AUDIENCE:reference}
   redis:
     key-prefix: ${REFERENCE_REDIS_KEY_PREFIX:kuma-reference:dev}
     order-cache-ttl: ${REFERENCE_REDIS_ORDER_CACHE_TTL:5m}
