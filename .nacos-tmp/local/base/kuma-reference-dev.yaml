@@ -14,6 +14,23 @@ server:
 spring:
   security:
     oauth2:
+      client:
+        registration:
+          reference:
+            provider: reference-uaa
+            client-id: reference-web
+            client-secret: ${REFERENCE_OAUTH2_CLIENT_SECRET}
+            client-authentication-method: client_secret_basic
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: [openid, profile, offline_access]
+        provider:
+          reference-uaa:
+            authorization-uri: ${reference.oauth2.issuer-uri}/oauth2/authorize
+            token-uri: ${reference.oauth2.issuer-uri}/oauth2/token
+            jwk-set-uri: ${reference.oauth2.issuer-uri}/oauth2/jwks
+            user-info-uri: ${reference.oauth2.issuer-uri}/userinfo
+            user-name-attribute: sub
       resourceserver:
         jwt:
           jwk-set-uri: ${kuma.boot.security.oauth2.endpoint.uaa-service-uri}/oauth2/jwks

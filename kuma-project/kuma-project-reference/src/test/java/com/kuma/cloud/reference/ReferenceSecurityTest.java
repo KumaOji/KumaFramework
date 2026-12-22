@@ -19,6 +19,7 @@ import com.kuma.cloud.reference.domain.enums.DataScope;
 import com.kuma.cloud.reference.domain.vo.OrderVO;
 import com.kuma.cloud.reference.service.OrderService;
 import java.math.BigDecimal;
+import java.net.CookieManager;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -41,11 +42,24 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+import org.springframework.web.util.UriComponentsBuilder;
+import tools.jackson.databind.json.JsonMapper;
 
 @Import(TestUaa.class)
 @ActiveProfiles("local")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "kuma.boot.actuator.managedresource.enabled=false")
+        properties = {"kuma.boot.actuator.managedresource.enabled=false",
+            "spring.security.oauth2.client.registration.reference.client-id=reference-web",
+            "spring.security.oauth2.client.registration.reference.client-secret=test",
+            "spring.security.oauth2.client.registration.reference.provider=uaa",
+            "spring.security.oauth2.client.provider.uaa.user-name-attribute=sub",
+            "spring.security.oauth2.client.registration.reference.authorization-grant-type=authorization_code",
+            "spring.security.oauth2.client.registration.reference.redirect-uri={baseUrl}/login/oauth2/code/{registrationId}",
+            "spring.security.oauth2.client.registration.reference.scope=openid,profile,offline_access",
+            "spring.security.oauth2.client.provider.uaa.authorization-uri=${reference.oauth2.issuer-uri}/oauth2/authorize",
+            "spring.security.oauth2.client.provider.uaa.token-uri=${reference.oauth2.issuer-uri}/oauth2/token",
+            "spring.security.oauth2.client.provider.uaa.jwk-set-uri=${reference.oauth2.issuer-uri}/oauth2/jwks",
+            "spring.security.oauth2.client.provider.uaa.user-info-uri=${reference.oauth2.issuer-uri}/userinfo"})
 class ReferenceSecurityTest {
     private static final String ORDERS = "/api/orders";
     private static final String READ = "reference:orders:read";
@@ -61,6 +75,53 @@ class ReferenceSecurityTest {
     @AfterAll
     static void stopHttpClient() {
         HTTP.shutdownNow();
+    }
+
+    @Test
+    void callbackRequiresMatchingBrowserState() throws Exception {
+        assertStatus(401, "GET", "/login/oauth2/code/reference?code=test&state=unknown", null);
+        assertStatus(401, "GET", "/auth/current", null);
+    }
+
+    @Test
+    void browserUsesPkceJwtCsrfRefreshAndLogout() throws Exception {
+        try (var browser = HttpClient.newBuilder().cookieHandler(new CookieManager()).build()) {
+            URI base = URI.create("http://127.0.0.1:" + port);
+            var body = HttpResponse.BodyHandlers.ofString();
+            var login = browser.send(HttpRequest.newBuilder(base.resolve("/auth/login")).build(), body);
+            assertEquals(302, login.statusCode());
+            var redirect = browser.send(HttpRequest.newBuilder(base.resolve(
+                    login.headers().firstValue("Location").orElseThrow())).build(), body);
+            var query = UriComponentsBuilder.fromUriString(redirect.headers().firstValue("Location").orElseThrow())
+                    .build().getQueryParams();
+            assertEquals("S256", query.getFirst("code_challenge_method"));
+            uaa.nonce = query.getFirst("nonce");
+            var callback = base.resolve("/login/oauth2/code/reference?code=test&state=" + query.getFirst("state"));
+            var loggedIn = browser.send(HttpRequest.newBuilder(callback).build(), body);
+            assertEquals(302, loggedIn.statusCode(), loggedIn.body());
+            var current = HttpRequest.newBuilder(base.resolve("/auth/current")).build();
+            assertTrue(browser.send(current, body).body().contains("alice"));
+            var explicit = uaa.signedToken(uaa.issuer, "reference", "bob", Instant.now().plusSeconds(300), READ);
+            var other = HttpRequest.newBuilder(current.uri()).header("Authorization", "Bearer " + explicit).build();
+            assertTrue(browser.send(other, body).body().contains("bob"));
+            assertTrue(browser.send(current, body).body().contains("alice"));
+            when(orders.get(1L, DataScope.MAIN)).thenReturn(order("CREATED"));
+            assertEquals(200, browser.send(HttpRequest.newBuilder(base.resolve(ORDERS + "/1")).build(), body).statusCode());
+            assertEquals(403, browser.send(HttpRequest.newBuilder(base.resolve(ORDERS + "/1?scope=SANDBOX"))
+                    .build(), body).statusCode());
+            var post = HttpRequest.newBuilder().POST(HttpRequest.BodyPublishers.noBody());
+            assertEquals(403, browser.send(post.uri(base.resolve(ORDERS + "/1/confirm")).build(), body).statusCode());
+            assertEquals(403, browser.send(post.uri(base.resolve("/auth/logout")).build(), body).statusCode());
+            assertEquals(403, browser.send(post.uri(base.resolve("/auth/refresh")).build(), body).statusCode());
+            var csrf = browser.send(HttpRequest.newBuilder(base.resolve("/auth/csrf")).build(), body);
+            var data = JsonMapper.builder().build().readTree(csrf.body());
+            post.header(data.path("headerName").asString(), data.path("token").asString());
+            assertEquals(204, browser.send(post.uri(base.resolve("/auth/refresh")).build(), body).statusCode());
+            assertEquals(200, browser.send(current, body).statusCode());
+            assertEquals(204, browser.send(post.uri(base.resolve("/auth/logout")).build(), body).statusCode());
+            assertTrue(uaa.revoked);
+            assertEquals(401, browser.send(current, body).statusCode());
+        }
     }
 
     @Test

@@ -8,7 +8,9 @@ import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -23,6 +25,8 @@ final class TestUaa implements DynamicPropertyRegistrar, AutoCloseable {
     private final RSAKey signingKey;
     final String issuer;
 
+    volatile String nonce;
+    volatile boolean revoked;
 
     TestUaa() throws Exception {
         signingKey = new RSAKeyGenerator(2048).keyID("reference-test").generate();
@@ -35,6 +39,13 @@ final class TestUaa implements DynamicPropertyRegistrar, AutoCloseable {
                 exchange.getResponseBody().write(keys);
             }
         });
+        jwks.createContext("/oauth2/token", this::exchange);
+        jwks.createContext("/userinfo", exchange -> json(exchange, "{\"sub\":\"alice\"}"));
+        jwks.createContext("/oauth2/revoke", exchange -> {
+            revoked = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)
+                    .contains("token=rotated");
+            json(exchange, "{}");
+        });
         jwks.start();
         issuer = "http://127.0.0.1:" + jwks.getAddress().getPort();
     }
@@ -42,6 +53,40 @@ final class TestUaa implements DynamicPropertyRegistrar, AutoCloseable {
     @Override
     public void accept(DynamicPropertyRegistry properties) {
         properties.add("reference.oauth2.issuer-uri", () -> issuer);
+    }
+
+    private void exchange(HttpExchange exchange) throws IOException {
+        String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+        boolean refreshing = body.contains("refresh_token=initial");
+        if (!("Basic cmVmZXJlbmNlLXdlYjp0ZXN0").equals(exchange.getRequestHeaders().getFirst("Authorization"))
+                || (!refreshing && !body.contains("code_verifier="))) {
+            exchange.sendResponseHeaders(401, -1);
+            exchange.close();
+            return;
+        }
+        try {
+            var now = Instant.now();
+            var claims = new JWTClaimsSet.Builder().issuer(issuer).audience("reference-web").subject("alice")
+                    .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(300))).claim("nonce", nonce);
+            var id = sign(claims.build());
+            var token = signedToken(issuer, "reference-web", "alice", now.plusSeconds(300),
+                    "reference:orders:read", "reference:scope:main");
+            json(exchange, """
+                    {"access_token":"%s","id_token":"%s","token_type":"Bearer","expires_in":300,
+                     "refresh_token":"%s","scope":"openid profile offline_access"}
+                    """.formatted(token, id, refreshing ? "rotated" : "initial"));
+        } catch (Exception ex) {
+            throw new IOException(ex);
+        }
+    }
+
+    private static void json(HttpExchange exchange, String json) throws IOException {
+        try (exchange) {
+            byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, bytes.length);
+            exchange.getResponseBody().write(bytes);
+        }
     }
 
     String token(String... authorities) throws Exception {

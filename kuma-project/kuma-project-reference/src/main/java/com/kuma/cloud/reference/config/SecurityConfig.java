@@ -12,7 +12,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
-import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestCustomizers;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtClaimNames;
@@ -22,15 +24,18 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
 
 @Configuration(proxyBeanMethods = false)
 public class SecurityConfig {
-
     @Bean
     SecurityFilterChain referenceSecurityFilterChain(HttpSecurity http,
+            ObjectProvider<ClientRegistrationRepository> registrations, BrowserTokens browser,
             @Value("${springdoc.api-docs.enabled:false}") boolean docsEnabled) throws Exception {
         var authorities = new JwtGrantedAuthoritiesConverter();
         authorities.setAuthoritiesClaimName("authorities");
@@ -38,8 +43,37 @@ public class SecurityConfig {
         var converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(authorities);
 
-        return stateless(http)
+        var clients = registrations.getIfAvailable();
+        if (clients != null) {
+            var resolver = new DefaultOAuth2AuthorizationRequestResolver(clients, "/oauth2/authorization");
+            resolver.setAuthorizationRequestCustomizer(OAuth2AuthorizationRequestCustomizers.withPkce());
+            http.oauth2Login(login -> login
+                    .authorizationEndpoint(endpoint -> endpoint.authorizationRequestResolver(resolver))
+                    .authorizedClientRepository(browser.clients)
+                    .successHandler(browser::success)
+                    .failureHandler((request, response, error) -> {
+                        var reason = error instanceof org.springframework.security.oauth2.core.OAuth2AuthenticationException oauth
+                                ? oauth.getError().getErrorCode() : error.getClass().getSimpleName();
+                        org.slf4j.LoggerFactory.getLogger(SecurityConfig.class).warn("UAA login failed: {}", reason);
+                        response.sendError(401);
+                    }));
+        }
+        return http
+                // Keep the authorization request and tokens in the session, never an authenticated principal.
+                .securityContext(context -> context.securityContextRepository(new RequestAttributeSecurityContextRepository()))
+                .requestCache(AbstractHttpConfigurer::disable)
+                .logout(AbstractHttpConfigurer::disable)
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(new BearerTokenAuthenticationEntryPoint()))
+                .csrf(csrf -> csrf.requireCsrfProtectionMatcher(request ->
+                        CsrfFilter.DEFAULT_CSRF_MATCHER.matches(request)
+                                && (request.getServletPath().startsWith("/auth/")
+                                || (request.getSession(false) != null && request.getHeader("Authorization") == null))))
                 .authorizeHttpRequests(authorize -> {
+                    if (clients != null) {
+                        authorize.requestMatchers(HttpMethod.GET, "/auth/login", "/auth/csrf",
+                                        "/oauth2/authorization/reference", "/login/oauth2/code/reference").permitAll()
+                                .requestMatchers(HttpMethod.POST, "/auth/refresh", "/auth/logout").permitAll();
+                    }
                     if (docsEnabled) {
                         authorize.requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**",
                                 "/v3/api-docs", "/v3/api-docs/**").permitAll();
@@ -49,10 +83,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/info", "/actuator/prometheus")
                         .hasAuthority("reference:metrics:read")
-                        .requestMatchers("/api/**").authenticated()
+                        .requestMatchers("/api/**", "/auth/current", "/auth/current/authorities").authenticated()
                         .anyRequest().denyAll();
                 })
-                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(converter)))
+                .oauth2ResourceServer(oauth2 -> oauth2.bearerTokenResolver(browser::resolve)
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(converter)))
                 .build();
     }
 
@@ -61,6 +96,7 @@ public class SecurityConfig {
             @Value("${reference.oauth2.issuer-uri:${reference.security.issuer-uri:}}") String issuer,
             @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri:${reference.security.jwk-set-uri:}}") String jwkSetUri,
             @Value("${reference.oauth2.audience:${reference.security.audience:reference}}") String audience,
+            @Value("${spring.security.oauth2.client.registration.reference.client-id:}") String webClient,
             @Value("${kuma.boot.security.oauth2.endpoint.uaa-service-name:}") String serviceName,
             @Value("${REFERENCE_UAA_JWK_SET_URI:}") String override,
             ObjectProvider<DiscoveryClient> discovery) {
@@ -71,7 +107,10 @@ public class SecurityConfig {
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
                 JwtValidators.createDefaultWithIssuer(issuer),
                 new JwtClaimValidator<List<String>>(JwtClaimNames.AUD,
-                        audiences -> audiences != null && audiences.contains(audience)),
+                        audiences -> audiences != null && (audiences.contains(audience)
+                                || (StringUtils.hasText(webClient) && audiences.contains(webClient)))),
+                new JwtClaimValidator<Object>("authorities", claim -> claim instanceof List<?> values
+                        && values.stream().allMatch(String.class::isInstance)),
                 new JwtClaimValidator<String>(JwtClaimNames.SUB, StringUtils::hasText),
                 new JwtClaimValidator<Instant>(JwtClaimNames.EXP, Objects::nonNull)));
         return decoder;
@@ -93,12 +132,4 @@ public class SecurityConfig {
         return (issuer.endsWith("/") ? issuer : issuer + "/") + "oauth2/jwks";
     }
 
-    private HttpSecurity stateless(HttpSecurity http) throws Exception {
-        return http.csrf(AbstractHttpConfigurer::disable)
-                .formLogin(AbstractHttpConfigurer::disable)
-                .httpBasic(AbstractHttpConfigurer::disable)
-                .logout(AbstractHttpConfigurer::disable)
-                .requestCache(AbstractHttpConfigurer::disable)
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
-    }
 }

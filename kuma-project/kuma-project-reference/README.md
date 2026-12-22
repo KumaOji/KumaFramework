@@ -126,6 +126,25 @@ reference 在 config 下通过 `@ImportAutoConfiguration` 选择 core、logger�
 
 启动时优先使用显式指定的 `REFERENCE_UAA_JWK_SET_URI`。未指定时，通过 `kuma.boot.security.oauth2.endpoint.uaa-service-name` 在注册中心查找 `kuma-cloud-uaa`，从首个实例的 `/oauth2/jwks` 获取公钥。没有实例时使用 `spring.security.oauth2.resourceserver.jwt.jwk-set-uri`，缺省时使用签发方地址下的 `/oauth2/jwks`。实例地址改变后需重启 reference 重新选择。服务发现不会改变令牌签发方校验。
 
+#### 浏览器登录
+
+本地访问 [Reference 登录](http://localhost:19092/auth/login)，在 UAA 登录并同意授权。Reference 使用授权码和 PKCE，回调成功后跳转到 `/auth/current`。登录过程中保持同一个主机名，避免在 localhost 和 127.0.0.1 之间切换。
+
+Nacos 的 `spring.security.oauth2.client` 配置注册名为 `reference`，对应 UAA 机密客户端 `reference-web`。该客户端使用 `client_secret_basic`，申请 `openid profile offline_access`。本地回调地址为 `http://localhost:19092/login/oauth2/code/reference`，另支持同端口的 127.0.0.1。命令行公开客户端 `reference` 继续独立使用。资源服务器接受这两个客户端的 UAA 访问令牌，要求令牌含有 `authorities`，不使用 ID Token 访问业务接口。
+
+新环境需要在 UAA 注册 Web 客户端。已有 Blog 客户端的本地库可以在同一个 MySQL 会话中为 `@reference_web_hash` 传入带 `{bcrypt}` 前缀的客户端密钥哈希，再执行 [uaa-web-local.sql](sql/mysql/uaa-web-local.sql)。Reference 从环境变量 `REFERENCE_OAUTH2_CLIENT_SECRET` 或用户目录下的 `.kuma/reference-oauth2.properties` 读取同名密钥。不要把明文密钥写入仓库或 Nacos。配置更新后重启应用。
+
+| 方法 | 入口 | 用途 |
+|---|---|---|
+| GET | `/auth/login` | 跳转 UAA 登录 |
+| GET | `/auth/current` | 返回当前用户的 sub |
+| GET | `/auth/current/authorities` | 返回当前访问令牌中的权限 |
+| GET | `/auth/csrf` | 返回 headerName 和 token |
+| POST | `/auth/refresh` | 刷新令牌并保存轮换后的刷新令牌 |
+| POST | `/auth/logout` | 清除本应用会话，向 UAA 请求撤销刷新令牌 |
+
+浏览器只保存 HttpOnly 的 `REFERENCE_SESSION`，令牌保存在服务端会话中。浏览器写操作（包括刷新和退出）先请求 `/auth/csrf`，再将返回的 token 放入 headerName 指定的请求头。登录后重新获取 CSRF 令牌。显式 Bearer 请求优先使用请求头。退出不会清除 UAA 的单点登录会话。默认会话保存在单个实例中，应用重启后需重新登录，多实例部署需配置共享会话或会话保持。
+
 #### 命令行登录验证
 
 1. 在本机 UAA 的 MySQL 库 `kuma_uaa` 执行 [uaa-local.sql](sql/mysql/uaa-local.sql)。该脚本注册公开客户端 `reference` 和五项权限，保留已有记录，不给角色自动授权。
