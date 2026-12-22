@@ -17,7 +17,7 @@
 
 审计复用默认的 `Slf4jAuditLogStore`，输出到 `com.kuma.boot.auditlog.AUDIT`，经 Loki 保存。模板设置 `async: false`，在请求线程生成日志，保留请求与链路 MDC；Loki appender 自身批量发送。此示例不额外建立审计数据库表。
 
-操作人由 `AuditOperatorProvider` 从认证上下文读取，订单操作使用 JWT 的 `sub`。匿名演示的操作人字段为空。订单入参不录入审计，示例返回值会录入；新增业务需按数据敏感性选择 `recordParams`、`recordResult`。
+操作人由 `AuditOperatorProvider` 从认证上下文读取，订单操作使用 JWT 的 `sub`。订单入参不录入审计，示例返回值会录入；新增业务需按数据敏感性选择 `recordParams`、`recordResult`。
 
 ## 本机演示
 

@@ -19,6 +19,12 @@ spring:
         group: DEFAULT_GROUP
         register-enabled: true
 
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: ${springdoc.api-docs.enabled}
+
 reference:
   security:
     issuer-uri: ${REFERENCE_UAA_ISSUER_URI:}

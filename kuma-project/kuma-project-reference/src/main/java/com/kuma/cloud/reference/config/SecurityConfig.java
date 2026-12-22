@@ -9,7 +9,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.client.discovery.DiscoveryClient;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -29,11 +28,10 @@ import org.springframework.util.StringUtils;
 
 @Configuration(proxyBeanMethods = false)
 public class SecurityConfig {
-    static final String DEMO_PROFILE = "reference-demo";
 
     @Bean
-    @Profile("!" + DEMO_PROFILE)
-    SecurityFilterChain referenceSecurityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain referenceSecurityFilterChain(HttpSecurity http,
+            @Value("${springdoc.api-docs.enabled:false}") boolean docsEnabled) throws Exception {
         var authorities = new JwtGrantedAuthoritiesConverter();
         authorities.setAuthoritiesClaimName("authorities");
         authorities.setAuthorityPrefix("");
@@ -41,22 +39,24 @@ public class SecurityConfig {
         converter.setJwtGrantedAuthoritiesConverter(authorities);
 
         return stateless(http)
-                .authorizeHttpRequests(authorize -> authorize
+                .authorizeHttpRequests(authorize -> {
+                    if (docsEnabled) {
+                        authorize.requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**",
+                                "/v3/api-docs", "/v3/api-docs/**").permitAll();
+                    }
+                    authorize
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/info", "/actuator/prometheus")
                         .hasAuthority("reference:metrics:read")
-                        .requestMatchers(HttpMethod.GET, "/api/orders", "/api/orders/*")
-                        .hasAuthority("reference:orders:read")
-                        .requestMatchers(HttpMethod.POST, "/api/orders", "/api/orders/*/confirm")
-                        .hasAuthority("reference:orders:write")
-                        .anyRequest().denyAll())
+                        .requestMatchers("/api/**").authenticated()
+                        .anyRequest().denyAll();
+                })
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(converter)))
                 .build();
     }
 
     @Bean
-    @Profile("!" + DEMO_PROFILE)
     JwtDecoder referenceJwtDecoder(
             @Value("${reference.oauth2.issuer-uri:${reference.security.issuer-uri:}}") String issuer,
             @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri:${reference.security.jwk-set-uri:}}") String jwkSetUri,
@@ -91,12 +91,6 @@ public class SecurityConfig {
         }
         if (StringUtils.hasText(configuredUri)) return configuredUri;
         return (issuer.endsWith("/") ? issuer : issuer + "/") + "oauth2/jwks";
-    }
-
-    @Bean
-    @Profile(DEMO_PROFILE)
-    SecurityFilterChain referenceDemoSecurityFilterChain(HttpSecurity http) throws Exception {
-        return stateless(http).authorizeHttpRequests(authorize -> authorize.anyRequest().permitAll()).build();
     }
 
     private HttpSecurity stateless(HttpSecurity http) throws Exception {

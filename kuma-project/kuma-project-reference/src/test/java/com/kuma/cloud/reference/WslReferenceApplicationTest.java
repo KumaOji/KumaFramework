@@ -5,5 +5,5 @@ import org.springframework.test.context.ActiveProfiles;
 
 /** 使用专用 PostgreSQL 测试数据库验证两条数据源路由。 */
 @Tag("wsl")
-@ActiveProfiles(value = {"wsl", "reference-demo"}, inheritProfiles = false)
+@ActiveProfiles(value = "wsl", inheritProfiles = false)
 class WslReferenceApplicationTest extends ReferenceApplicationTest {}

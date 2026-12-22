@@ -30,6 +30,7 @@ import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.test.context.ActiveProfiles;
@@ -37,15 +38,17 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-@ActiveProfiles({"local", "reference-demo"})
+@Import(TestUaa.class)
+@ActiveProfiles("local")
 @SpringBootTest(useMainMethod = SpringBootTest.UseMainMethod.ALWAYS,
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "spring.config.name=application",
+        "spring.config.name=application", "springdoc.api-docs.enabled=true",
         "kuma.boot.core.async.core-pool-size=1", "kuma.boot.core.async.max-pool-siz=1", "kuma.boot.core.async.queue-capacity=1"
 })
 class ReferenceApplicationTest {
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
+    @Autowired TestUaa uaa;
     @LocalServerPort int port;
     @Autowired DynamicRoutingDataSource dataSource;
     @Autowired DataSourceExecutor schemas;
@@ -74,7 +77,12 @@ class ReferenceApplicationTest {
 
     @Test
     void swaggerUiDescribesTheActualOrderRoutes() throws Exception {
-        var ui = request("GET", "/swagger-ui/index.html", null);
+        var base = URI.create("http://127.0.0.1:" + port);
+        var anonymous = http.send(HttpRequest.newBuilder(base.resolve("/api/orders")).build(),
+                HttpResponse.BodyHandlers.discarding());
+        assertEquals(401, anonymous.statusCode());
+        var ui = http.send(HttpRequest.newBuilder(base.resolve("/swagger-ui/index.html")).build(),
+                HttpResponse.BodyHandlers.ofString());
         assertEquals(200, ui.statusCode(), ui.body());
         var config = request("GET", "/v3/api-docs/swagger-config", null);
         assertEquals(200, config.statusCode(), config.body());
@@ -83,6 +91,7 @@ class ReferenceApplicationTest {
         assertEquals(200, response.statusCode(), response.body());
         var document = JSON.readTree(response.body());
         assertEquals("Kuma Reference 订单 API", document.path("info").path("title").asString());
+        assertEquals("bearer", document.at("/components/securitySchemes/uaa/scheme").asString());
         var paths = document.path("paths");
         assertTrue(paths.path("/api/orders").has("get"));
         var parameters = paths.path("/api/orders").path("get").path("parameters");
@@ -136,7 +145,7 @@ class ReferenceApplicationTest {
         var health = request("GET", "/actuator/health", null);
         assertEquals(200, health.statusCode(), health.body());
         assertEquals("UP", JSON.readTree(health.body()).path("status").asString());
-        assertEquals(404, request("GET", "/actuator/env", null).statusCode());
+        assertEquals(403, request("GET", "/actuator/env", null).statusCode());
     }
 
     @Test
@@ -181,16 +190,16 @@ class ReferenceApplicationTest {
             var created = request("POST", "/api/orders", "{\"sku\":\"AUDIT-001\",\"productName\":\"Audit sample\",\"unitPrice\":12.50,\"quantity\":2}");
             assertEquals(201, created.statusCode());
             long id = successData(created).path("id").asLong();
-            var builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/orders/" + id + "/confirm"))
-                    .header("X-User-Id", "demo-user").header("X-User-Name", "Demo")
+            var builder = authenticatedRequest(URI.create("http://127.0.0.1:" + port + "/api/orders/" + id + "/confirm"))
+                    .header("X-User-Id", "untrusted-user").header("X-User-Name", "Untrusted")
                     .POST(HttpRequest.BodyPublishers.noBody());
             var confirmed = http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
             assertEquals(200, confirmed.statusCode());
             assertEquals(409, request("POST", "/api/orders/" + id + "/confirm", null).statusCode());
             assertEquals(3, events.size());
             var success = JSON.readTree(events.get(1).getFormattedMessage());
-            assertTrue(success.path("operatorId").isMissingNode() || success.path("operatorId").isNull());
-            assertTrue(success.path("operatorName").isMissingNode() || success.path("operatorName").isNull());
+            assertEquals("alice", success.path("operatorId").asString());
+            assertEquals("alice", success.path("operatorName").asString());
             assertEquals("MAIN:" + id, success.path("bizId").asString());
             assertTrue(success.path("success").asBoolean());
             assertEquals(confirmed.headers().firstValue("kmc-trace-id").orElseThrow(),
@@ -293,7 +302,7 @@ class ReferenceApplicationTest {
 
     @Test
     void asyncRequestsPreserveIncomingTraceIdAndGenerateOneForTheNextRequest() throws Exception {
-        var incoming = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/orders"))
+        var incoming = authenticatedRequest(URI.create("http://localhost:" + port + "/api/orders"))
                 .header("kmc-trace-id", "reference-correlation-test")
                 .timeout(Duration.ofSeconds(5)).GET().build();
         var response = http.send(incoming, HttpResponse.BodyHandlers.ofString());
@@ -325,18 +334,18 @@ class ReferenceApplicationTest {
         logger.addAppender(appender);
         logger.setLevel(ch.qos.logback.classic.Level.DEBUG);
         try {
-            var incoming = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/orders?scope=MAIN"))
+            var incoming = authenticatedRequest(URI.create("http://localhost:" + port + "/api/orders?scope=MAIN"))
                     .header("kmc-trace-id", "reference-tenant-version-test")
-                    .header("kmc-tenant-id", "demo-tenant")
+                    .header("kmc-tenant-id", "test-tenant")
                     .header("kmc-request-version", "v2")
                     .timeout(Duration.ofSeconds(5)).GET().build();
             var response = http.send(incoming, HttpResponse.BodyHandlers.ofString());
             assertEquals(200, response.statusCode(), response.body());
-            assertEquals("demo-tenant", response.headers().firstValue("kmc-tenant-id").orElseThrow());
+            assertEquals("test-tenant", response.headers().firstValue("kmc-tenant-id").orElseThrow());
             assertEquals("v2", response.headers().firstValue("kmc-request-version").orElseThrow());
             var first = events.getFirst().getMDCPropertyMap();
             assertEquals("reference-tenant-version-test", first.get("kmc-trace-id"));
-            assertEquals("demo-tenant", first.get("kmc-tenant-id"));
+            assertEquals("test-tenant", first.get("kmc-tenant-id"));
             assertEquals("v2", first.get("kmc-request-version"));
 
             assertEquals(200, request("GET", "/api/orders?scope=MAIN", null).statusCode());
@@ -368,7 +377,7 @@ class ReferenceApplicationTest {
         appender.start();
         logger.addAppender(appender);
         try {
-            var incoming = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/orders/" + Long.MAX_VALUE))
+            var incoming = authenticatedRequest(URI.create("http://localhost:" + port + "/api/orders/" + Long.MAX_VALUE))
                     .header("kmc-trace-id", "async-error-correlation")
                     .header("kmc-tenant-id", "error-tenant")
                     .header("kmc-request-version", "v2")
@@ -482,8 +491,14 @@ class ReferenceApplicationTest {
         assertInstanceOf(MybatisPlusException.class, cause);
     }
 
+    private HttpRequest.Builder authenticatedRequest(URI uri) throws Exception {
+        String token = uaa.token("reference:orders:read", "reference:orders:write",
+                "reference:scope:main", "reference:scope:sandbox", "reference:metrics:read");
+        return HttpRequest.newBuilder(uri).header("Authorization", "Bearer " + token);
+    }
+
     private HttpResponse<String> request(String method, String path, String body) throws Exception {
-        var builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).timeout(Duration.ofSeconds(8));
+        var builder = authenticatedRequest(URI.create("http://127.0.0.1:" + port + path)).timeout(Duration.ofSeconds(8));
         if (body != null) builder.header("Content-Type", "application/json");
         return http.send(builder.method(method, body == null ? HttpRequest.BodyPublishers.noBody()
                 : HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());

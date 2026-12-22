@@ -2,6 +2,8 @@ package com.kuma.cloud.reference.controller;
 
 import com.kuma.boot.auditlog.annotation.AuditLog;
 import com.kuma.boot.auditlog.enums.OperateType;
+import com.kuma.boot.security.spring.access.expression.Authorize;
+import com.kuma.cloud.reference.config.OrderPermissions;
 import com.kuma.cloud.reference.config.OrderScopeAccess;
 import com.kuma.cloud.reference.domain.dto.CreateOrderDTO;
 import com.kuma.cloud.reference.domain.enums.DataScope;
@@ -45,6 +47,7 @@ public class OrderController {
     }
 
     @PostMapping
+    @Authorize(OrderPermissions.WRITE)
     @Operation(summary = "创建订单")
     @AuditLog(module = "reference.orders", type = OperateType.CREATE,
             description = "'创建订单 scope=' + #scope", recordParams = false)
@@ -56,6 +59,7 @@ public class OrderController {
     }
 
     @GetMapping("/{id}")
+    @Authorize(OrderPermissions.READ)
     @Operation(summary = "查询订单详情")
     public CompletableFuture<OrderVO> get(@PathVariable Long id, @RequestParam(defaultValue = "MAIN") DataScope scope) {
         scopeAccess.requireScope(scope);
@@ -63,6 +67,7 @@ public class OrderController {
     }
 
     @GetMapping
+    @Authorize(OrderPermissions.READ)
     @Operation(summary = "分页查询订单")
     public CompletableFuture<PageResultRecord<OrderVO>> page(@Valid @ParameterObject @ModelAttribute OrderPageQO query) {
         scopeAccess.requireScope(query.getScope());
@@ -70,6 +75,7 @@ public class OrderController {
     }
 
     @PostMapping("/{id}/confirm")
+    @Authorize(OrderPermissions.WRITE)
     @Operation(summary = "确认订单")
     @AuditLog(module = "reference.orders", type = OperateType.UPDATE,
             description = "'确认订单 CREATED -> CONFIRMED scope=' + #scope", bizId = "#scope + ':' + #id",

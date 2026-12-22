@@ -1,6 +1,7 @@
 package com.kuma.cloud.reference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -12,39 +13,36 @@ import static org.mockito.Mockito.when;
 import com.kuma.boot.auditlog.core.AuditLogStore;
 import com.kuma.boot.auditlog.model.AuditLogEntry;
 import com.kuma.boot.common.model.result.PageResultRecord;
+import com.kuma.boot.security.spring.access.expression.Authorize;
+import com.kuma.cloud.reference.controller.OrderController;
 import com.kuma.cloud.reference.domain.enums.DataScope;
 import com.kuma.cloud.reference.domain.vo.OrderVO;
 import com.kuma.cloud.reference.service.OrderService;
-import com.nimbusds.jose.JWSAlgorithm;
-import com.nimbusds.jose.JWSHeader;
-import com.nimbusds.jose.crypto.RSASSASigner;
-import com.nimbusds.jose.jwk.JWKSet;
-import com.nimbusds.jose.jwk.RSAKey;
-import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
-import com.nimbusds.jwt.JWTClaimsSet;
-import com.nimbusds.jwt.SignedJWT;
-import com.sun.net.httpserver.HttpServer;
 import java.math.BigDecimal;
-import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Date;
 import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
+@Import(TestUaa.class)
 @ActiveProfiles("local")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "kuma.boot.actuator.managedresource.enabled=false")
@@ -55,35 +53,14 @@ class ReferenceSecurityTest {
     private static final String MAIN = "reference:scope:main";
     private static final String SANDBOX = "reference:scope:sandbox";
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
-    private static HttpServer jwks;
-    private static RSAKey signingKey;
-    private static String issuer;
-
+    @Autowired TestUaa uaa;
     @LocalServerPort int port;
     @MockitoBean OrderService orders;
     @MockitoBean AuditLogStore auditLog;
 
-    @DynamicPropertySource
-    static void uaaProperties(DynamicPropertyRegistry properties) throws Exception {
-        signingKey = new RSAKeyGenerator(2048).keyID("reference-test").generate();
-        jwks = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        byte[] keys = new JWKSet(signingKey.toPublicJWK()).toString().getBytes(StandardCharsets.UTF_8);
-        jwks.createContext("/oauth2/jwks", exchange -> {
-            try (exchange) {
-                exchange.getResponseHeaders().set("Content-Type", "application/json");
-                exchange.sendResponseHeaders(200, keys.length);
-                exchange.getResponseBody().write(keys);
-            }
-        });
-        jwks.start();
-        issuer = "http://127.0.0.1:" + jwks.getAddress().getPort();
-        properties.add("reference.security.issuer-uri", () -> issuer);
-    }
-
     @AfterAll
-    static void stopJwks() {
+    static void stopHttpClient() {
         HTTP.shutdownNow();
-        if (jwks != null) jwks.stop(0);
     }
 
     @Test
@@ -94,9 +71,9 @@ class ReferenceSecurityTest {
         assertStatus(401, "POST", ORDERS, null);
         assertStatus(401, "GET", "/actuator/prometheus", null);
         assertStatus(401, "GET", "/swagger-ui/index.html", null);
-        assertStatus(403, "GET", "/v3/api-docs", token(READ, MAIN));
-        assertStatus(403, "GET", "/actuator/prometheus", token(READ, MAIN));
-        assertStatus(200, "GET", "/actuator/prometheus", token("reference:metrics:read"));
+        assertStatus(403, "GET", "/v3/api-docs", uaa.token(READ, MAIN));
+        assertStatus(403, "GET", "/actuator/prometheus", uaa.token(READ, MAIN));
+        assertStatus(200, "GET", "/actuator/prometheus", uaa.token("reference:metrics:read"));
         assertStatus(200, "GET", "/actuator/health", null);
         verifyNoInteractions(orders);
     }
@@ -104,25 +81,66 @@ class ReferenceSecurityTest {
     @Test
     void validatesIssuerAudienceExpirationAndSubject() throws Exception {
         Instant future = Instant.now().plusSeconds(300);
-        assertStatus(401, "GET", ORDERS, signedToken(issuer + "/other", "reference", "alice", future, READ, MAIN));
-        assertStatus(401, "GET", ORDERS, signedToken(issuer, "blog", "alice", future, READ, MAIN));
+        assertStatus(401, "GET", ORDERS, uaa.signedToken(uaa.issuer + "/other", "reference", "alice", future, READ, MAIN));
+        assertStatus(401, "GET", ORDERS, uaa.signedToken(uaa.issuer, "blog", "alice", future, READ, MAIN));
         assertStatus(401, "GET", ORDERS,
-                signedToken(issuer, "reference", "alice", Instant.now().minusSeconds(300), READ, MAIN));
-        assertStatus(401, "GET", ORDERS, signedToken(issuer, "reference", "alice", null, READ, MAIN));
-        assertStatus(401, "GET", ORDERS, signedToken(issuer, "reference", null, future, READ, MAIN));
+                uaa.signedToken(uaa.issuer, "reference", "alice", Instant.now().minusSeconds(300), READ, MAIN));
+        assertStatus(401, "GET", ORDERS, uaa.signedToken(uaa.issuer, "reference", "alice", null, READ, MAIN));
+        assertStatus(401, "GET", ORDERS, uaa.signedToken(uaa.issuer, "reference", null, future, READ, MAIN));
         verifyNoInteractions(orders);
     }
 
     @Test
+    void everyApiHandlerDeclaresPermissions(
+            @Autowired @Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping mappings) {
+        var handlers = mappings.getHandlerMethods().entrySet().stream()
+                .filter(entry -> entry.getKey().getPatternValues().stream()
+                        .anyMatch(path -> path.equals("/api") || path.startsWith("/api/")))
+                .toList();
+        assertTrue(!handlers.isEmpty(), "No /api handlers found");
+        for (var entry : handlers) {
+            var method = entry.getValue().getMethod();
+            var rule = method.getAnnotation(Authorize.class);
+            assertTrue(rule != null && rule.value().length > 0, () -> "Missing @Authorize on " + method);
+        }
+    }
+
+    @Test
+    void frameworkGrantsOrderAccessButStillRequiresTheRequestedScope() throws Exception {
+        assertStatus(403, "GET", ORDERS + "/1", uaa.token("ROLE_ADMIN"));
+        assertStatus(403, "GET", ORDERS + "/1", uaa.token("reference:*", SANDBOX));
+        verifyNoInteractions(orders);
+
+        when(orders.get(1L, DataScope.MAIN)).thenReturn(order("CREATED"));
+        assertStatus(200, "GET", ORDERS + "/1", uaa.token("ROLE_ADMIN", MAIN));
+        assertStatus(200, "GET", ORDERS + "/1", uaa.token("reference:*", MAIN));
+    }
+
+    @Test
+    void authorizeRejectsDirectControllerCallsEvenWithValidScope(@Autowired OrderController controller) {
+        var context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
+                "alice", null, List.of(new SimpleGrantedAuthority(MAIN))));
+        SecurityContextHolder.setContext(context);
+        try {
+            assertThrows(AccessDeniedException.class, () -> controller.get(1L, DataScope.MAIN));
+            assertThrows(AccessDeniedException.class, () -> controller.confirm(1L, DataScope.MAIN));
+            verifyNoInteractions(orders);
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    @Test
     void checksDataScopeBeforeAsyncReadsAndSeparatesReadAndWrite() throws Exception {
-        String reader = token(READ, MAIN);
+        String reader = uaa.token(READ, MAIN);
         assertStatus(403, "GET", ORDERS + "?scope=SANDBOX", reader);
         assertStatus(403, "GET", ORDERS + "/1?scope=SANDBOX", reader);
         assertStatus(403, "POST", ORDERS, reader);
-        assertStatus(403, "POST", ORDERS + "?scope=SANDBOX", token(WRITE, MAIN));
-        assertStatus(403, "POST", ORDERS + "/1/confirm?scope=SANDBOX", token(WRITE, MAIN));
-        assertStatus(403, "GET", ORDERS + "/1", token(WRITE, MAIN));
-        assertStatus(403, "GET", ORDERS + "/1", token(READ, SANDBOX));
+        assertStatus(403, "POST", ORDERS + "?scope=SANDBOX", uaa.token(WRITE, MAIN));
+        assertStatus(403, "POST", ORDERS + "/1/confirm?scope=SANDBOX", uaa.token(WRITE, MAIN));
+        assertStatus(403, "GET", ORDERS + "/1", uaa.token(WRITE, MAIN));
+        assertStatus(403, "GET", ORDERS + "/1", uaa.token(READ, SANDBOX));
         verifyNoInteractions(orders);
 
         when(orders.get(1L, DataScope.MAIN)).thenReturn(order("CREATED"));
@@ -136,7 +154,7 @@ class ReferenceSecurityTest {
     void auditUsesTheVerifiedSubjectForWrites() throws Exception {
         when(orders.create(any(), eq(DataScope.SANDBOX))).thenReturn(order("CREATED"));
         when(orders.confirm(1L, DataScope.SANDBOX)).thenReturn(order("CONFIRMED"));
-        String writer = token(WRITE, SANDBOX);
+        String writer = uaa.token(WRITE, SANDBOX);
         assertStatus(201, "POST", ORDERS + "?scope=SANDBOX", writer);
         assertStatus(200, "POST", ORDERS + "/1/confirm?scope=SANDBOX", writer);
         var entry = ArgumentCaptor.forClass(AuditLogEntry.class);
@@ -149,20 +167,6 @@ class ReferenceSecurityTest {
 
     private OrderVO order(String state) {
         return new OrderVO(1L, "BOOK-001", "Sample", BigDecimal.ONE, 1, BigDecimal.ONE, state, 0, Instant.now());
-    }
-
-    private String token(String... authorities) throws Exception {
-        return signedToken(issuer, "reference", "alice", Instant.now().plusSeconds(300), authorities);
-    }
-
-    private String signedToken(String tokenIssuer, String audience, String subject, Instant expiresAt,
-            String... authorities) throws Exception {
-        var claims = new JWTClaimsSet.Builder().issuer(tokenIssuer).audience(audience)
-                .subject(subject).expirationTime(expiresAt == null ? null : Date.from(expiresAt))
-                .claim("authorities", List.of(authorities)).build();
-        var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(signingKey.getKeyID()).build(), claims);
-        jwt.sign(new RSASSASigner(signingKey));
-        return jwt.serialize();
     }
 
     private void assertStatus(int status, String method, String path, String token) throws Exception {

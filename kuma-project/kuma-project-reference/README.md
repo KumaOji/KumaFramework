@@ -61,7 +61,7 @@ Controller 注入 Service 接口，使用 Jakarta Validation 校验 DTO/QO；Ser
 | 动态数据源 | kuma-boot-starter-data-datasource，DataSourceExecutor、@DS 和 #last 参数解析 |
 | Schema 切换 | kuma-boot-starter-data-mybatis 的 SchemaInterceptor，SCHEMA 模式 |
 | Web MVC | kuma-boot-starter-web，MVC 配置、参数转换、异步执行、Trace MDC 和 HTTP 交换记录 |
-| Swagger UI | kuma-boot-starter-springdoc、SpringdocConfiguration，演示环境提供订单接口文档 |
+| Swagger UI | kuma-boot-starter-springdoc、SpringdocConfiguration，订单接口文档默认关闭 |
 | 日志 | kuma-boot-starter-logger，统一 Logback 输出 |
 | MyBatis / MyBatis-Plus | Kuma starter、单一 SqlSessionFactory、BaseMapperX 和条件构造器 |
 | Redis | kuma-boot-starter-cache-redis、Lettuce、已确认订单详情缓存与 Actuator 健康检查 |
@@ -142,21 +142,19 @@ reference 在 config 下通过 `@ImportAutoConfiguration` 选择 core、logger�
 | `reference:scope:sandbox` | 访问 SANDBOX 数据范围 |
 | `reference:metrics:read` | 访问 Actuator 的 `info` 和 `prometheus` |
 
+HTTP 层要求 `/api/**` 通过 JWT 认证。每个业务接口方法都应声明 `@Authorize`，测试会检查已注册的 MVC 路由。订单详情和分页查询使用 `OrderPermissions.READ`，创建和确认使用 `OrderPermissions.WRITE`。框架允许 `ROLE_ADMIN`、`*` 或 `reference:*` 满足订单功能权限，不合并 Redis 权限。所有用户仍须通过 `OrderScopeAccess` 的 MAIN 或 SANDBOX 数据范围校验。
+
 健康检查允许匿名访问。缺少有效令牌返回 401，权限或数据范围不足返回 403。审计操作人使用通过校验的 JWT `sub`。
-
-本机匿名演示可显式启用 `reference-demo` profile。追加 profile 时通过 `KUMA_CONFIG_PROFILE` 保持 Nacos Data ID，启动命令如下。
-
-```powershell
-$env:SPRING_PROFILES_ACTIVE = "dev,reference-demo"
-$env:KUMA_CONFIG_PROFILE = "dev"
-.\gradlew.bat :kuma-project:kuma-project-reference:bootRun
-```
 
 ### Swagger UI
 
-按上面的本机演示命令启动后，在服务地址下打开 `/swagger-ui/index.html`，或通过 `/v3/api-docs` 获取 OpenAPI JSON。订单接口直接使用 `/api/orders` 路径。
+接口文档默认关闭。需要在本机查看时，可在启动参数中单独启用文档并绑定回环地址。
 
-非演示环境沿用默认拒绝策略。请勿为了查看文档在共享环境启用 `reference-demo`，该模式也会跳过订单认证和数据范围校验。
+```powershell
+.\gradlew.bat :kuma-project:kuma-project-reference:bootRun --args="--springdoc.api-docs.enabled=true --server.address=127.0.0.1"
+```
+
+启用后可匿名查看 `/swagger-ui/index.html` 和 `/v3/api-docs`。调用订单接口时，在 Swagger UI 的 Authorize 中输入 UAA 访问令牌。所有环境都校验 JWT、功能权限和数据范围。
 
 ## 接口
 
