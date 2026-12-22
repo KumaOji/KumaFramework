@@ -73,6 +73,26 @@ class ReferenceApplicationTest {
     }
 
     @Test
+    void swaggerUiDescribesTheActualOrderRoutes() throws Exception {
+        var ui = request("GET", "/swagger-ui/index.html", null);
+        assertEquals(200, ui.statusCode(), ui.body());
+        var config = request("GET", "/v3/api-docs/swagger-config", null);
+        assertEquals(200, config.statusCode(), config.body());
+        assertEquals("/v3/api-docs", JSON.readTree(config.body()).path("url").asString());
+        var response = request("GET", "/v3/api-docs", null);
+        assertEquals(200, response.statusCode(), response.body());
+        var document = JSON.readTree(response.body());
+        assertEquals("Kuma Reference 订单 API", document.path("info").path("title").asString());
+        var paths = document.path("paths");
+        assertTrue(paths.path("/api/orders").has("get"));
+        var parameters = paths.path("/api/orders").path("get").path("parameters");
+        assertTrue(parameters.values().stream().anyMatch(p -> "sku".equals(p.path("name").asString())));
+        assertTrue(paths.path("/api/orders").has("post"));
+        assertTrue(paths.path("/api/orders/{id}").has("get"));
+        assertTrue(paths.path("/api/orders/{id}/confirm").has("post"));
+    }
+
+    @Test
     void starterRestoresTenantAndDataSourceAfterNestedFailures() {
         assertEquals(1, context.getBeansOfType(
                 com.kuma.boot.web.autoconfigure.WebMvcAutoConfiguration.class).size());

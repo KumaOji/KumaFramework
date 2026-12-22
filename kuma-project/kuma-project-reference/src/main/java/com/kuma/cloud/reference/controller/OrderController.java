@@ -10,7 +10,10 @@ import com.kuma.cloud.reference.domain.vo.OrderVO;
 import com.kuma.boot.common.model.result.PageResultRecord;
 import com.kuma.boot.web.annotation.BusinessApi;
 import com.kuma.cloud.reference.service.OrderService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springdoc.core.annotations.ParameterObject;
 import java.net.URI;
 import java.util.concurrent.CompletableFuture;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -26,6 +29,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Tag(name = "订单")
 @BusinessApi
 @RequestMapping("/api/orders")
 public class OrderController {
@@ -41,6 +45,7 @@ public class OrderController {
     }
 
     @PostMapping
+    @Operation(summary = "创建订单")
     @AuditLog(module = "reference.orders", type = OperateType.CREATE,
             description = "'创建订单 scope=' + #scope", recordParams = false)
     public ResponseEntity<OrderVO> create(@Valid @RequestBody CreateOrderDTO request,
@@ -51,18 +56,21 @@ public class OrderController {
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "查询订单详情")
     public CompletableFuture<OrderVO> get(@PathVariable Long id, @RequestParam(defaultValue = "MAIN") DataScope scope) {
         scopeAccess.requireScope(scope);
         return executor.submitCompletable(() -> orderService.get(id, scope));
     }
 
     @GetMapping
-    public CompletableFuture<PageResultRecord<OrderVO>> page(@Valid @ModelAttribute OrderPageQO query) {
+    @Operation(summary = "分页查询订单")
+    public CompletableFuture<PageResultRecord<OrderVO>> page(@Valid @ParameterObject @ModelAttribute OrderPageQO query) {
         scopeAccess.requireScope(query.getScope());
         return executor.submitCompletable(() -> orderService.page(query));
     }
 
     @PostMapping("/{id}/confirm")
+    @Operation(summary = "确认订单")
     @AuditLog(module = "reference.orders", type = OperateType.UPDATE,
             description = "'确认订单 CREATED -> CONFIRMED scope=' + #scope", bizId = "#scope + ':' + #id",
             recordParams = false)

@@ -93,6 +93,8 @@ class ReferenceSecurityTest {
         assertTrue(response.headers().firstValue("WWW-Authenticate").orElseThrow().startsWith("Bearer"));
         assertStatus(401, "POST", ORDERS, null);
         assertStatus(401, "GET", "/actuator/prometheus", null);
+        assertStatus(401, "GET", "/swagger-ui/index.html", null);
+        assertStatus(403, "GET", "/v3/api-docs", token(READ, MAIN));
         assertStatus(403, "GET", "/actuator/prometheus", token(READ, MAIN));
         assertStatus(200, "GET", "/actuator/prometheus", token("reference:metrics:read"));
         assertStatus(200, "GET", "/actuator/health", null);

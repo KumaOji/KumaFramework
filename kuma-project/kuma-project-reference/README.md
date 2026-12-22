@@ -61,6 +61,7 @@ Controller 注入 Service 接口，使用 Jakarta Validation 校验 DTO/QO；Ser
 | 动态数据源 | kuma-boot-starter-data-datasource，DataSourceExecutor、@DS 和 #last 参数解析 |
 | Schema 切换 | kuma-boot-starter-data-mybatis 的 SchemaInterceptor，SCHEMA 模式 |
 | Web MVC | kuma-boot-starter-web，MVC 配置、参数转换、异步执行、Trace MDC 和 HTTP 交换记录 |
+| Swagger UI | kuma-boot-starter-springdoc、SpringdocConfiguration，演示环境提供订单接口文档 |
 | 日志 | kuma-boot-starter-logger，统一 Logback 输出 |
 | MyBatis / MyBatis-Plus | Kuma starter、单一 SqlSessionFactory、BaseMapperX 和条件构造器 |
 | Redis | kuma-boot-starter-cache-redis、Lettuce、已确认订单详情缓存与 Actuator 健康检查 |
@@ -142,6 +143,12 @@ $env:SPRING_PROFILES_ACTIVE = "dev,reference-demo"
 $env:KUMA_CONFIG_PROFILE = "dev"
 .\gradlew.bat :kuma-project:kuma-project-reference:bootRun
 ```
+
+### Swagger UI
+
+按上面的本机演示命令启动后，在服务地址下打开 `/swagger-ui/index.html`，或通过 `/v3/api-docs` 获取 OpenAPI JSON。订单接口直接使用 `/api/orders` 路径。
+
+非演示环境沿用默认拒绝策略。请勿为了查看文档在共享环境启用 `reference-demo`，该模式也会跳过订单认证和数据范围校验。
 
 ## 接口
 
