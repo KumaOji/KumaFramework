@@ -37,6 +37,7 @@ dependencies {
     runtimeOnly projectLibs.jjwt.impl
     runtimeOnly projectLibs.jjwt.jackson
     compileOnly projectLibs.spring.cloud.commons
+    compileOnly projectLibs.spring.cloud.context
     compileOnly projectLibs.jetbrains.annotations
     compileOnly projectLibs.jspecify
     compileOnly projectLibs.jakarta.servlet.api

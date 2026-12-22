@@ -124,7 +124,11 @@ reference 在 config 下通过 `@ImportAutoConfiguration` 选择 core、logger�
 
 默认校验 UAA 签发的 RS256 JWT。开发环境从 Nacos 的 `base / DEFAULT_GROUP / kuma-reference-dev.yaml` 读取 `reference.oauth2.issuer-uri` 和 `reference.oauth2.audience`，默认值分别为 `http://localhost:33336` 和 `reference`。可用 `REFERENCE_UAA_ISSUER_URI` 和 `REFERENCE_UAA_AUDIENCE` 覆盖。签发方必须与令牌的 `iss` 完全一致。
 
-启动时优先使用显式指定的 `REFERENCE_UAA_JWK_SET_URI`。未指定时，通过 `kuma.boot.security.oauth2.endpoint.uaa-service-name` 在注册中心查找 `kuma-cloud-uaa`，从首个实例的 `/oauth2/jwks` 获取公钥。没有实例时使用 `spring.security.oauth2.resourceserver.jwt.jwk-set-uri`，缺省时使用签发方地址下的 `/oauth2/jwks`。实例地址改变后需重启 reference 重新选择。服务发现不会改变令牌签发方校验。
+`JwtConfig` 使用框架的 `UaaJwkSetUris` 解析公钥地址。优先使用 `REFERENCE_UAA_JWK_SET_URI`，其次通过 `kuma.boot.security.oauth2.endpoint.uaa-service-name` 查找 `kuma-cloud-uaa` 的首个实例。没有实例时使用 `spring.security.oauth2.resourceserver.jwt.jwk-set-uri`，缺省时使用签发方的 `/oauth2/jwks`。每次重建解码器时重新选择地址，实例变更本身不会触发刷新。
+
+Nacos 配置导入已启用刷新。已有 OAuth2 客户端的配置、JWT 的受众和签发方随 Spring Cloud 刷新事件重新加载。客户端 ID 或令牌端点变化后，已有会话需要重新登录才能继续刷新令牌。首次启用客户端、更改环境变量或调整 Redis 撤销开关需要重启。
+
+浏览器退出时，本地会话立即失效，当前访问令牌和刷新令牌的摘要写入 Redis，并向 UAA 请求撤销刷新令牌。Redis 撤销检查由 `reference.oauth2.denylist-enabled` 控制，默认跟随 `REFERENCE_REDIS_ENABLED`。关闭时，已签发的访问令牌仍可能在有效期内通过独立 Bearer 请求使用。撤销记录使用 `reference:` 前缀，和 Blog 隔离。
 
 #### 浏览器登录
 

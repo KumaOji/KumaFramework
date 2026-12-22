@@ -1,4 +1,4 @@
-package com.kuma.cloud.blog.config;
+package com.kuma.boot.security.spring.autoconfigure;
 
 import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;

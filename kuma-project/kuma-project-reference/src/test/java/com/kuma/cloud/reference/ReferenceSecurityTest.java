@@ -1,19 +1,10 @@
 package com.kuma.cloud.reference;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
-
 import com.kuma.boot.auditlog.core.AuditLogStore;
 import com.kuma.boot.auditlog.model.AuditLogEntry;
 import com.kuma.boot.common.model.result.PageResultRecord;
 import com.kuma.boot.security.spring.access.expression.Authorize;
+import com.kuma.boot.security.spring.oauth2.RedisTokenDenylist;
 import com.kuma.cloud.reference.controller.OrderController;
 import com.kuma.cloud.reference.domain.enums.DataScope;
 import com.kuma.cloud.reference.domain.vo.OrderVO;
@@ -27,6 +18,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -34,16 +26,30 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.cloud.context.scope.refresh.RefreshScope;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.env.ConfigurableEnvironment;
+import org.springframework.core.env.MapPropertySource;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import org.springframework.web.util.UriComponentsBuilder;
 import tools.jackson.databind.json.JsonMapper;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @Import(TestUaa.class)
 @ActiveProfiles("local")
@@ -71,10 +77,36 @@ class ReferenceSecurityTest {
     @LocalServerPort int port;
     @MockitoBean OrderService orders;
     @MockitoBean AuditLogStore auditLog;
+    @MockitoBean RedisTokenDenylist denylist;
 
     @AfterAll
     static void stopHttpClient() {
         HTTP.shutdownNow();
+    }
+
+    @Test
+    void existingSecurityChainPicksUpUpdatedAudienceAndClient(@Autowired ConfigurableEnvironment environment,
+            @Autowired RefreshScope scope, @Autowired ClientRegistrationRepository clients) throws Exception {
+        String path = "/auth/current";
+        String original = uaa.token(READ);
+        assertStatus(200, "GET", path, original);
+        assertEquals("test", clients.findByRegistrationId("reference").getClientSecret());
+        var properties = environment.getPropertySources();
+        properties.addFirst(new MapPropertySource("oauthRefreshTest", Map.of(
+                "reference.oauth2.audience", "changed",
+                "spring.security.oauth2.client.registration.reference.client-secret", "rotated")));
+        try {
+            scope.refresh("referenceJwtDecoder");
+            scope.refresh("clientRegistrationRepository");
+            assertStatus(401, "GET", path, original);
+            assertStatus(200, "GET", path, uaa.signedToken(uaa.issuer, "changed", "alice",
+                    Instant.now().plusSeconds(300), READ));
+            assertEquals("rotated", clients.findByRegistrationId("reference").getClientSecret());
+        } finally {
+            properties.remove("oauthRefreshTest");
+            scope.refresh("referenceJwtDecoder");
+            scope.refresh("clientRegistrationRepository");
+        }
     }
 
     @Test
@@ -120,6 +152,8 @@ class ReferenceSecurityTest {
             assertEquals(200, browser.send(current, body).statusCode());
             assertEquals(204, browser.send(post.uri(base.resolve("/auth/logout")).build(), body).statusCode());
             assertTrue(uaa.revoked);
+            verify(denylist).revoke(any(String.class), any(Instant.class));
+            verify(denylist).revokeRefreshToken("rotated");
             assertEquals(401, browser.send(current, body).statusCode());
         }
     }

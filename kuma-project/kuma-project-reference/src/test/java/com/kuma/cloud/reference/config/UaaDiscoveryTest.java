@@ -1,5 +1,6 @@
 package com.kuma.cloud.reference.config;
 
+import com.kuma.boot.security.spring.autoconfigure.cloud.UaaJwkSetUris;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.cloud.client.DefaultServiceInstance;
@@ -16,14 +17,14 @@ class UaaDiscoveryTest {
         String direct = "http://localhost:33336/oauth2/jwks";
         String override = "https://internal.example/jwks";
         String issuer = "https://public.example/uaa";
-        assertEquals(override, SecurityConfig.resolveJwks(override, service, discovery, direct, issuer));
+        assertEquals(override, UaaJwkSetUris.resolve(override, service, discovery, direct, issuer));
         verifyNoInteractions(discovery);
         when(discovery.getInstances(service)).thenReturn(List.of(
                 new DefaultServiceInstance("uaa-1", service, "uaa.local", 33336, false)));
         assertEquals("http://uaa.local:33336/oauth2/jwks",
-                SecurityConfig.resolveJwks("", service, discovery, direct, issuer));
+                UaaJwkSetUris.resolve("", service, discovery, direct, issuer));
         when(discovery.getInstances(service)).thenReturn(List.of());
-        assertEquals(direct, SecurityConfig.resolveJwks("", service, discovery, direct, issuer));
-        assertEquals(issuer + "/oauth2/jwks", SecurityConfig.resolveJwks("", "", null, "", issuer));
+        assertEquals(direct, UaaJwkSetUris.resolve("", service, discovery, direct, issuer));
+        assertEquals(issuer + "/oauth2/jwks", UaaJwkSetUris.resolve("", "", null, "", issuer));
     }
 }

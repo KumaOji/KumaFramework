@@ -6,7 +6,7 @@ spring:
   config:
     import:
       - "optional:file:${user.home}/.kuma/reference-oauth2.properties"
-      - "nacos:kuma-reference-${KUMA_CONFIG_PROFILE:${spring.profiles.active}}.yaml?group=DEFAULT_GROUP&refreshEnabled=false"
+      - "nacos:kuma-reference-${KUMA_CONFIG_PROFILE:${spring.profiles.active}}.yaml?group=DEFAULT_GROUP&refreshEnabled=true"
   cloud:
     nacos:
       server-addr: ${SPRING_CLOUD_NACOS_SERVER_ADDR:172.23.89.45:8848}
@@ -35,6 +35,8 @@ springdoc:
     enabled: ${springdoc.api-docs.enabled}
 
 reference:
+  oauth2:
+    denylist-enabled: ${REFERENCE_REDIS_ENABLED:true}
   security:
     issuer-uri: ${REFERENCE_UAA_ISSUER_URI:}
     jwk-set-uri: ${REFERENCE_UAA_JWK_SET_URI:}

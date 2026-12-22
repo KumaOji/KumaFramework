@@ -1,8 +1,7 @@
 package com.kuma.cloud.reference;
 
-import static org.junit.jupiter.api.Assertions.*;
-
 import com.kuma.boot.cache.redis.repository.RedisRepository;
+import com.kuma.boot.security.spring.oauth2.RedisTokenDenylist;
 import com.kuma.cloud.reference.domain.dto.CreateOrderDTO;
 import com.kuma.cloud.reference.domain.enums.DataScope;
 import com.kuma.cloud.reference.service.OrderService;
@@ -15,12 +14,17 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 @EnabledIfEnvironmentVariable(named = "REFERENCE_REDIS_TEST_PASSWORD", matches = ".+")
 @TestPropertySource(properties = {
+        "kuma.boot.actuator.managedresource.enabled=false",
         "kuma.boot.cache.redis.enabled=true",
         "spring.data.redis.client-type=lettuce",
         "spring.data.redis.host=${REFERENCE_REDIS_HOST:172.23.89.45}",
@@ -29,6 +33,7 @@ import org.springframework.test.context.TestPropertySource;
         "spring.data.redis.password=${REFERENCE_REDIS_TEST_PASSWORD}",
         "spring.data.redis.database=${REFERENCE_REDIS_DATABASE:0}",
         "reference.redis.order-cache-ttl=30s",
+        "reference.oauth2.denylist-enabled=true",
         "management.health.redis.enabled=true"
 })
 class RedisReferenceApplicationTest extends ReferenceApplicationTest {
@@ -41,6 +46,16 @@ class RedisReferenceApplicationTest extends ReferenceApplicationTest {
 
     @Autowired OrderService service;
     @Autowired RedisRepository redis;
+
+    @Test
+    void rejectsPreviouslyValidAccessTokenAfterRevocation(
+            @Autowired JwtDecoder decoder, @Autowired RedisTokenDenylist denylist) throws Exception {
+        var token = uaa.token("reference:orders:read", "reference:scope:main");
+        var jwt = decoder.decode(token);
+        denylist.revoke(jwt);
+        assertTrue(denylist.isRevoked(jwt));
+        assertThrows(JwtException.class, () -> decoder.decode(token));
+    }
 
     @Test
     void cachesOnlyConfirmedOrdersWithScopeAndExpiry() throws Exception {

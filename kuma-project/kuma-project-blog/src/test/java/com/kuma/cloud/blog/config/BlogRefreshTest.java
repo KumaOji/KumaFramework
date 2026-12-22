@@ -1,5 +1,6 @@
 package com.kuma.cloud.blog.config;
 
+import com.kuma.boot.security.spring.autoconfigure.RefreshingOAuth2ClientConfiguration;
 import com.kuma.cloud.blog.security.OAuth2CookieService;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
