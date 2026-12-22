@@ -93,6 +93,13 @@ class ReferenceApplicationTest {
     }
 
     @Test
+    void kumaBootApplicationLoadsCoreOnceWithCustomSecurity() {
+        assertEquals(1, context.getBeansOfType(
+                com.kuma.boot.core.autoconfigure.CoreAutoConfiguration.class).size());
+        assertTrue(context.containsBean("coreApplicationRunner"));
+    }
+
+    @Test
     void starterRestoresTenantAndDataSourceAfterNestedFailures() {
         assertEquals(1, context.getBeansOfType(
                 com.kuma.boot.web.autoconfigure.WebMvcAutoConfiguration.class).size());

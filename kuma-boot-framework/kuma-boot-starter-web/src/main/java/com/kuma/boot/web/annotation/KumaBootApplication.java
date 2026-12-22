@@ -16,8 +16,10 @@
 
 package com.kuma.boot.web.annotation;
 
+import com.kuma.boot.core.autoconfigure.CoreAutoConfiguration;
 import com.kuma.boot.core.utils.context.EnableContextUtils;
 //import com.ulisesbocchio.jasyptspringboot.annotation.EnableEncryptableProperties;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.web.server.servlet.context.ServletComponentScan;
 import org.springframework.context.annotation.EnableAspectJAutoProxy;
@@ -36,6 +38,7 @@ import java.lang.annotation.*;
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
 @EnableContextUtils
+@ImportAutoConfiguration(CoreAutoConfiguration.class)
 @ServletComponentScan(basePackages = {"com.kuma.boot.web.servlet"})
 @EnableAspectJAutoProxy(proxyTargetClass = true, exposeProxy = true)
 @Import(KumaBootApplicationImportSelector.class)

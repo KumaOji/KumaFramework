@@ -41,7 +41,7 @@ Controller 注入 Service 接口，使用 Jakarta Validation 校验 DTO/QO；Ser
 
 | 使用位置 | 框架注解 | 作用 |
 |---|---|---|
-| ReferenceApplication | `@KumaBootApplication(oauth2ResourceServer = false)` | 复用上下文工具、Servlet 扫描和 AOP，由项目的 `SecurityConfig` 配置 UAA 资源服务器 |
+| ReferenceApplication | `@KumaBootApplication(oauth2ResourceServer = false)` | 导入 `CoreAutoConfiguration`，复用上下文工具、Servlet 扫描和 AOP，由项目的 `SecurityConfig` 配置 UAA 资源服务器 |
 | OrderController | `@BusinessApi` | 复用统一 `Result<T>` 返回体；仍配合 `@RestController` 和请求映射注解 |
 | OrderServiceImpl | `@Manager` | 复用框架基于 `@Service` 的组件注解，保留 Service 接口及实现分层 |
 | DataSourceConfiguration | `@EnableDynamicDataSource` | 统一导入动态数据源配置、`#last` 参数解析链和数据源路由组件 |
