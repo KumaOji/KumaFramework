@@ -138,7 +138,7 @@ Nacos 配置导入已启用刷新。已有 OAuth2 客户端的配置、JWT 的�
 
 Nacos 的 `spring.security.oauth2.client` 配置注册名为 `reference`，对应 UAA 机密客户端 `reference-web`。该客户端使用 `client_secret_basic`，申请 `openid profile offline_access`。本地回调地址为 `http://localhost:19092/login/oauth2/code/reference`，另支持同端口的 127.0.0.1。命令行公开客户端 `reference` 继续独立使用。资源服务器接受这两个客户端的 UAA 访问令牌，要求令牌含有 `authorities`，不使用 ID Token 访问业务接口。
 
-新环境需要在 UAA 注册 Web 客户端。已有 Blog 客户端的本地库可以在同一个 MySQL 会话中为 `@reference_web_hash` 传入带 `{bcrypt}` 前缀的客户端密钥哈希，再执行 [uaa-web-local.sql](sql/mysql/uaa-web-local.sql)。Reference 从环境变量 `REFERENCE_OAUTH2_CLIENT_SECRET` 或用户目录下的 `.kuma/reference-oauth2.properties` 读取同名密钥。不要把明文密钥写入仓库或 Nacos。配置更新后重启应用。
+新环境需要在 UAA 注册 Web 客户端。已有 Blog 客户端的本地库可以在同一个 MySQL 会话中为 `@reference_web_hash` 传入带 `{bcrypt}` 前缀的客户端密钥哈希，再执行 [uaa-web-local.sql](sql/mysql/uaa-web-local.sql)。Nacos 配置通过 `${REFERENCE_OAUTH2_CLIENT_SECRET}` 引用环境变量。不要把明文密钥写入仓库或 Nacos。修改 Windows 用户环境变量后，重新启动 IDEA 再运行应用。
 
 | 方法 | 入口 | 用途 |
 |---|---|---|
