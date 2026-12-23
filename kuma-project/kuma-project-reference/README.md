@@ -84,7 +84,9 @@ JetCache 当前关闭。Kafka 和对象存储按新项目需求接入。
 
 ### Redis 连接与订单缓存
 
-开发配置通过 `spring.data.redis` 连接 WSL Redis，默认地址为 `172.23.89.45:31281`、ACL 用户为 `default`、逻辑库为 `0`。Windows 本地启动时通过环境变量注入 `REFERENCE_REDIS_PASSWORD`。容器内可通过 `REFERENCE_REDIS_HOST=redis.base.svc.cluster.local`、`REFERENCE_REDIS_PORT=6379` 和 Redis Secret 连接。地址、端口、用户名和逻辑库分别由 `REFERENCE_REDIS_HOST`、`REFERENCE_REDIS_PORT`、`REFERENCE_REDIS_USERNAME` 和 `REFERENCE_REDIS_DATABASE` 覆盖。设置 `REFERENCE_REDIS_ENABLED=false` 可以关闭订单缓存和 Redis 健康检查。连接和命令超时均为 500 ms。
+开发环境从 Nacos 的 `base / DEFAULT_GROUP / kuma-shared-dev.yaml` 读取 `redis_password`。`kuma-reference-dev.yaml` 的 `spring.data.redis.password` 使用 `${REFERENCE_REDIS_PASSWORD:${redis_password}}`，IDEA 启动无需本地密码文件。容器可用 `REFERENCE_REDIS_PASSWORD` 覆盖共享值。
+
+WSL Redis 默认地址为 `172.23.89.45:31281`、ACL 用户为 `default`、逻辑库为 `0`。地址、端口、用户名和逻辑库分别由 `REFERENCE_REDIS_HOST`、`REFERENCE_REDIS_PORT`、`REFERENCE_REDIS_USERNAME` 和 `REFERENCE_REDIS_DATABASE` 覆盖。容器内可使用 `redis.base.svc.cluster.local:6379`。设置 `REFERENCE_REDIS_ENABLED=false` 可以关闭订单缓存和 Redis 健康检查。连接和命令超时均为 500 ms。
 
 `GET /api/orders/{id}` 查询已确认订单后，通过 Kuma Starter 的 `RedisRepository` 写入缓存，后续查询可以直接命中。键按应用环境、数据范围和订单 ID 隔离，默认格式为 `kuma-reference:dev:orders:v1:MAIN:123`，过期时间为 5 分钟，可通过 `REFERENCE_REDIS_KEY_PREFIX` 和 `REFERENCE_REDIS_ORDER_CACHE_TTL` 调整。待确认订单每次从数据库查询，因此确认后首次查询即可读到最新状态。Redis 连接、读写或反序列化失败时，详情查询仍可由数据库完成。创建、确认和分页直接走数据库。Redis 启用后，其连通性纳入 `/actuator/health`。
 

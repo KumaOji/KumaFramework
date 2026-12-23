@@ -44,7 +44,7 @@ spring:
       host: ${REFERENCE_REDIS_HOST:172.23.89.45}
       port: ${REFERENCE_REDIS_PORT:31281}
       username: ${REFERENCE_REDIS_USERNAME:default}
-      password: ${REFERENCE_REDIS_PASSWORD:}
+      password: ${REFERENCE_REDIS_PASSWORD:${redis_password}}
       database: ${REFERENCE_REDIS_DATABASE:0}
       connect-timeout: 500ms
       timeout: 500ms

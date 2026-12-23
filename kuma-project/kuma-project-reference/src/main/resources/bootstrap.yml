@@ -6,6 +6,7 @@ spring:
   config:
     import:
       - "optional:file:${user.home}/.kuma/reference-oauth2.properties"
+      - "optional:nacos:kuma-shared-${KUMA_CONFIG_PROFILE:${spring.profiles.active}}.yaml?group=DEFAULT_GROUP&refreshEnabled=true"
       - "nacos:kuma-reference-${KUMA_CONFIG_PROFILE:${spring.profiles.active}}.yaml?group=DEFAULT_GROUP&refreshEnabled=true"
   cloud:
     nacos:
