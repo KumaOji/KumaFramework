@@ -21,6 +21,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -106,6 +107,18 @@ class ReferenceApplicationTest {
         assertEquals(1, context.getBeansOfType(
                 com.kuma.boot.core.autoconfigure.CoreAutoConfiguration.class).size());
         assertTrue(context.containsBean("coreApplicationRunner"));
+    }
+
+    @Test
+    void earlyBindingAndRoutingComponentsAreInfrastructure() {
+        var factory = ((org.springframework.context.ConfigurableApplicationContext) context).getBeanFactory();
+        for (var name : List.of("org.springframework.cloud.commons.config.CommonsConfigAutoConfiguration",
+                "org.springframework.cloud.client.loadbalancer.LoadBalancerDefaultMappingsProviderAutoConfiguration",
+                "loadBalancerClientsDefaultsMappingsProvider", "defaultsBindHandlerAdvisor",
+                "com.kuma.boot.data.datasource.autoconfigure.DataSourceProcessorAutoConfiguration", "dsProcessor")) {
+            assertEquals(org.springframework.beans.factory.config.BeanDefinition.ROLE_INFRASTRUCTURE,
+                    factory.getBeanDefinition(name).getRole(), name);
+        }
     }
 
     @Test

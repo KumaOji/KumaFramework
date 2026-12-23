@@ -13,10 +13,8 @@ import java.util.Set;
  * 将Spring Cloud Commons及Spring Boot Cache等基础设施bean标记为ROLE_INFRASTRUCTURE，
  * 避免BeanPostProcessorChecker在BPP注册阶段对这些无需AOP代理的bean发出WARN日志。
  *
- * 根本原因：JCache BPP（无序，第3阶段注册）实例化时依赖 CacheProperties，
- * binding过程触发 ConfigurationPropertiesBindingPostProcessor 查找 BindHandlerAdvisor，
- * 进而过早实例化 CommonsConfigAutoConfiguration 等Spring Cloud bean，
- * 此时BPP注册尚未完成，BeanPostProcessorChecker发出警告。
+ * Micrometer 或 JCache 的后处理器在注册阶段触发属性绑定，提前加载 Spring Cloud 的
+ * BindHandlerAdvisor 及其依赖。仅标记已知的基础设施，不改变业务 Bean 的代理行为。
  */
 @Component
 public class InfrastructureRoleMarkingBeanFactoryPostProcessor implements BeanFactoryPostProcessor, PriorityOrdered {
